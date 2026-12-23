@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PowerTimer</title>
+<!-- 版本同步第 4 处：侧栏 vX.Y.Z 徽标，scripts/verify.py 核对 -->
+<link rel="stylesheet" href="ui/app.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3.6v8.2"/><path d="M6.9 6.6a7.4 7.4 0 1 0 10.2 0"/>
+        </svg>
+      </div>
+      <div class="btext">
+        <div class="bname" data-uid="app.name">定时电源</div>
+        <div class="bbrand">PowerTimer</div>
+      </div>
+    </div>
+    <div class="tagline">
+      <div class="tag-main" data-uid="app.taglineMain">到点自动执行电源计划</div>
+      <div class="tag-sub" data-uid="app.taglineSub">无需安装额外服务</div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <button class="navitem active" data-view="status">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.6V12l3.1 1.9"/></svg>
+        <span data-uid="nav.status">当前状态</span>
+      </button>
+      <button class="navitem" data-view="countdown">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.6" y="5.2" width="16.8" height="15.2" rx="3"/><path d="M8 3.4v3.4M16 3.4v3.4M3.6 10h16.8"/></svg>
+        <span data-uid="nav.countdown">快速倒计时</span>
+      </button>
+      <button class="navitem" data-view="schedule">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M4.4 6.5l1.2 1.2 1.9-2.2M4.4 12l1.2 1.2 1.9-2.2M4.4 17.5l1.2 1.2 1.9-2.2"/></svg>
+        <span data-uid="nav.schedule">定时计划</span>
+        <span class="badge zero" id="badge">0</span>
+      </button>
+      <button class="navitem" data-view="run">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v4M12 16.5v4M4.5 12h4M15.5 12h4"/><circle cx="12" cy="12" r="3.2"/></svg>
+        <span data-uid="nav.run">运行与自启</span>
+      </button>
+      <button class="navitem" data-view="appearance">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-.9 2-1.8 0-1.3-1.2-1.7-1.2-2.7 0-.8.7-1.5 1.7-1.5H16a4.5 4.5 0 0 0 4.5-4.5c0-3.9-3.8-6.5-8.5-6.5z"/><circle cx="8.2" cy="10.2" r="1"/><circle cx="12" cy="7.8" r="1"/><circle cx="15.9" cy="10.2" r="1"/></svg>
+        <span data-uid="nav.appearance">外观与语言</span>
+      </button>
+      <button class="navitem" data-view="help">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M9.7 9.3a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.3.9-1.3 1.9"/><path d="M12 16.8v.1"/></svg>
+        <span data-uid="nav.help">使用说明</span>
+      </button>
+    </nav>
+
+    <div class="railfoot">
+      <div class="version-row">
+        <span class="ver-badge" id="verBadge">v2.0.0</span>
+        <span class="refresh-note" id="refreshNote" data-uid="status.lastRefresh" data-args='{"time":"--:--:--"}'>刚刚刷新于 --:--:--</span>
+      </div>
+      <button class="exitbtn" id="btnExit" data-uid="btn.exit">退出程序</button>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div class="scrim" id="scrim"></div>
+    <div class="glow" id="glow"></div>
+    <div class="topbar">
+      <div>
+        <h1 id="viewTitle" data-uid="title.status">当前状态</h1>
+        <p id="viewSub" data-uid="nav.statusSub">查看下次执行与待完成设置</p>
+      </div>
+      <div class="pill" id="pill" data-tone="gray"><i></i><span id="pillText" data-uid="status.idle">待机中，暂无计划</span></div>
+    </div>
+
+    <!-- 固定槽位：系统级倒计时，不与其他信息轮换 -->
+    <div class="warn" id="warn" data-tone="red">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 8v5"/><path d="M12 16.4v.1"/><circle cx="12" cy="12" r="9"/></svg>
+      <span id="warnText" data-uid="status.warnFmt" data-args='{"sec":30,"action":"关机"}'>系统将在 30 秒后关机，可立即取消</span>
+      <button id="btnAbort" data-uid="btn.abort">取消系统倒计时</button>
+    </div>
+
+    <div class="views" id="views">
+      <!-- 1 当前状态：四个固定槽位 + 常驻风险区 -->
+      <section class="view" id="view-status">
+        <div class="slots">
+          <div class="card slot" data-slot="next">
+            <div class="slot-title" data-uid="status.slotNext">下次执行</div>
+            <div class="slot-body" id="slotNext" data-tone="gray">
+              <div class="slot-big mono" id="nextRemain">--:--</div>
+              <div class="slot-sub" id="nextDesc" data-uid="status.noNext">尚无待执行计划</div>
+            </div>
+          </div>
+          <div class="card slot" data-slot="checklist">
+            <div class="slot-title" data-uid="status.slotChecklist">待完成设置</div>
+            <div class="slot-body" id="slotChecklist"></div>
+          </div>
+          <div class="card slot" data-slot="notice">
+            <div class="slot-title" data-uid="status.slotNotice">执行反馈</div>
+            <div class="slot-body" id="slotNotice" data-tone="gray">
+              <span id="noticeText" data-uid="status.noNotice">暂无执行记录</span>
+            </div>
+          </div>
+          <div class="card slot" data-slot="log">
+            <div class="slot-title" data-uid="status.slotLog">最近记录</div>
+            <div class="slot-body log-mini" id="slotLog"></div>
+          </div>
+        </div>
+        <div class="card risk" data-tone="amber">
+          <div class="slot-title" data-uid="app.riskTitle">使用边界与风险提示</div>
+          <p class="disclaimer" data-uid="app.disclaimer">仅用于个人电脑，不可用于生产环境、公用电脑或高安全场景；定时任务只按计划触发系统电源操作，不验证使用者的身份，不能替代密码、PIN 或 2FA；执行前请保存工作，倒计时期间可取消；本程序不会替换系统默认锁屏壁纸。</p>
+        </div>
+      </section>
+
+      <!-- 2 快速倒计时 -->
+      <section class="view hidden" id="view-countdown">
+        <div class="card">
+          <div class="slot-title" data-uid="head.pickAction">选择电源动作</div>
+          <div class="actgrid" id="relActs"></div>
+        </div>
+        <div class="card">
+          <div class="slot-title" data-uid="head.duration">倒计时时长 <span data-uid="rel.durationHint">到 0 后自动执行</span></div>
+          <div class="timerow">
+            <div class="numfield">
+              <input id="inH" type="number" min="0" max="72" value="0" inputmode="numeric" aria-label="hours">
+              <em data-uid="label.hours">小时</em>
+            </div>
+            <div class="colon">:</div>
+            <div class="numfield">
+              <input id="inM" type="number" min="0" max="59" value="30" inputmode="numeric" aria-label="minutes">
+              <em data-uid="label.minutes">分钟</em>
+            </div>
+            <div class="chips" id="presets">
+              <button class="chip" data-min="5" data-uid="rel.preset5">5 分钟</button>
+              <button class="chip" data-min="15" data-uid="rel.preset15">15 分钟</button>
+              <button class="chip" data-min="30" data-uid="rel.preset30">30 分钟</button>
+              <button class="chip" data-min="60" data-uid="rel.preset60">1 小时</button>
+              <button class="chip" data-min="120" data-uid="rel.preset120">2 小时</button>
+            </div>
+          </div>
+          <div class="preview" id="relPreview" data-tone="blue"></div>
+        </div>
+        <button class="primary" id="btnRel" data-uid="btn.start">开始倒计时</button>
+      </section>
+
+      <!-- 3 定时计划 -->
+      <section class="view hidden" id="view-schedule">
+        <div class="card">
+          <div class="slot-title" data-uid="head.pickAction">选择电源动作</div>
+          <div class="actgrid" id="absActs"></div>
+        </div>
+        <div class="card">
+          <div class="slot-title" data-uid="head.atTime">执行时间 <span data-uid="abs.subtitle">设定具体时刻，可每天或工作日重复</span></div>
+          <div class="absrow">
+            <div class="timefield"><input id="inTime" type="time" value="23:00" step="60" aria-label="time"></div>
+            <div class="seg" id="segRepeat">
+              <button data-repeat="once" class="on" data-uid="repeat.once">仅一次</button>
+              <button data-repeat="daily" data-uid="repeat.daily">每天</button>
+              <button data-repeat="workday" data-uid="repeat.workday">工作日</button>
+            </div>
+            <div class="abs-hint" id="absHint" data-tone="blue"></div>
+          </div>
+        </div>
+        <button class="primary" id="btnAbs" data-uid="btn.add">添加计划</button>
+        <div class="card">
+          <div class="slot-title" data-uid="head.taskList">已安排的计划</div>
+          <div class="tasklist" id="taskList"></div>
+          <div class="listfoot">
+            <div class="tip" data-uid="tasks.tip">程序需保持运行，计划才会被执行</div>
+            <button class="ghost" id="btnClear" data-uid="btn.cancelAll">全部取消</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 运行与自启 -->
+      <section class="view hidden" id="view-run">
+        <div class="card">
+          <div class="slot-title" data-uid="head.autostart">开机自动运行</div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-name" data-uid="run.autostartHint">开启后登录 Windows 即自动在托盘待命，计划仍按设定时间执行</div>
+            </div>
+            <button class="switch" id="swAuto" aria-label="autostart"></button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="slot-title" data-uid="head.grace">执行前确认窗口</div>
+          <div class="setting-row">
+            <div class="setting-name" data-uid="run.graceHint">关机与重启会先进入系统级倒计时，期间可随时取消；此窗口只用于给应用保存数据</div>
+            <select class="compact-select" id="selGrace">
+              <option value="10">10 秒</option><option value="20">20 秒</option>
+              <option value="30">30 秒</option><option value="60">60 秒</option>
+              <option value="90">90 秒</option>
+            </select>
+          </div>
+        </div>
+        <div class="card info-note" data-tone="blue">
+          <span data-uid="run.foreground">窗口隐藏时仍继续执行计划，并降低刷新频率以节省资源</span>
+        </div>
+      </section>
+
+      <!-- 5 外观与语言 -->
+      <section class="view hidden" id="view-appearance">
+        <div class="card">
+          <div class="slot-title" data-uid="head.language">界面语言 <span data-uid="appear.langHint">切换后立即刷新界面与托盘提示</span></div>
+          <div class="seg lang-seg" id="segLang">
+            <button data-lang="zh" class="on">中文</button>
+            <button data-lang="en">English</button>
+            <button data-lang="ja">日本語</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="slot-title" data-uid="head.wallpaper">主区域背景 <span data-uid="appear.wallpaperHint">背景只作用于程序主区域，不会替换系统桌面或锁屏壁纸</span></div>
+          <div class="wp-preview" id="wpPreview"><span data-uid="appear.noWallpaper">尚未设置背景图片</span></div>
+          <div class="btnrow">
+            <button class="ghost" id="btnWpPick" data-uid="btn.pick">选择图片…</button>
+            <button class="ghost" id="btnWpReset" data-uid="btn.reset">恢复默认</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="slot-title" data-uid="head.scrim">背景明暗调节 <span data-uid="appear.scrimHint">根据图片明暗自动选择深浅文字与遮罩，保证阅读清晰</span></div>
+          <div class="sliderrow">
+            <input type="range" id="inScrim" min="0" max="60" value="12" step="2" aria-label="scrim">
+            <b id="scrimVal" class="mono">12%</b>
+          </div>
+          <div class="adapt-note" id="adaptNote" data-tone="green"></div>
+        </div>
+        <div class="card">
+          <div class="slot-title" data-uid="head.ink">纯色背景文字色 <span data-uid="appear.inkHint">纯色背景下可自定义文字颜色</span></div>
+          <div class="swatches" id="swatches"></div>
+          <div class="customrow">
+            <span data-uid="btn.apply">应用</span>
+            <input type="color" id="inColor" value="#171A22" aria-label="ink">
+            <span class="mono" id="inkPreview">#171A22</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6 使用说明 -->
+      <section class="view hidden" id="view-help">
+        <div class="card">
+          <div class="slot-title" data-uid="head.helpSteps">使用步骤</div>
+          <ol class="steps">
+            <li data-uid="help.step1"></li><li data-uid="help.step2"></li>
+            <li data-uid="help.step3"></li><li data-uid="help.step4"></li>
+            <li data-uid="help.step5"></li>
+          </ol>
+        </div>
+        <div class="card risk" data-tone="amber">
+          <div class="slot-title" data-uid="app.riskTitle">使用边界与风险提示</div>
+          <p class="disclaimer" data-uid="app.disclaimer"></p>
+        </div>
+        <div class="card">
+          <div class="slot-title" data-uid="head.about">关于与版本</div>
+          <div class="about-rows">
+            <div><span class="ver-badge" id="verBadgeHelp">v2.0.0</span></div>
+            <div class="about-line" id="shortcutLine"></div>
+            <div class="about-line" id="projectLine"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="slot-title" data-uid="head.statusLog">运行记录 <span data-uid="help.logHint">技术细节只写入日志，界面仅给出一句话反馈</span></div>
+          <div class="logview" id="logView"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="ui/app.js"></script>
+</body>
+</html>
