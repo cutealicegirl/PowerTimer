@@ -66,12 +66,12 @@ TOKEN = read_github_token()
 
 
 def api(method, path, payload=None, body_bytes=None, content_type=None,
-        host="api.github.com", as_bytes=False):
+        host="api.github.com", as_bytes=False, accept="application/vnd.github+json"):
     """统一 REST 调用；body_bytes 用于原始请求体，as_bytes 用于原始响应体。"""
     url = "https://%s%s" % (host, path)
     headers = {
         "Authorization": "Bearer " + TOKEN,
-        "Accept": "application/vnd.github+json",
+        "Accept": accept,
         "User-Agent": "PowerTimer-Publisher",
         "X-GitHub-Api-Version": "2022-11-28",
     }
@@ -213,7 +213,7 @@ def upload_asset(release):
                 body_bytes=data, content_type="application/octet-stream", host="uploads.github.com")
     # 从远端下载资产逐字节核对 sha256，确保上传没有截断或损坏。
     remote = api("GET", "/repos/%s/%s/releases/assets/%s" % (OWNER, REPO, asset["id"]),
-                 as_bytes=True, content_type="application/octet-stream")
+                 as_bytes=True, accept="application/octet-stream")
     remote_sha = sha256_bytes(remote)
     if remote_sha != local_sha or len(remote) != local_size:
         raise RuntimeError("远端资产校验失败：local=%s/%d remote=%s/%d" % (
