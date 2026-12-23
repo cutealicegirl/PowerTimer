@@ -1,0 +1,297 @@
+<Window x:Class="PowerTimer.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PowerTimer" Height="780" Width="1040" MinHeight="620" MinWidth="900"
+        Icon="pack://application:,,,/Assets/app.ico"
+        WindowStartupLocation="CenterScreen" Background="Transparent"
+        FontFamily="Microsoft YaHei UI, Segoe UI">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="204"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- 可自定义背景层与自适应补光层：图片模式下去掉分区底色与边框 -->
+        <Border x:Name="BgLayer" Grid.ColumnSpan="2" Background="{DynamicResource Bg}"/>
+        <Border x:Name="ContrastLayer" Grid.ColumnSpan="2" IsHitTestVisible="False" Background="Transparent"/>
+        <Border x:Name="GlowLayer" Grid.ColumnSpan="2" IsHitTestVisible="False" Background="Transparent"/>
+
+        <!-- 左侧主导航：字号 14.5 SemiBold 明显大于页面正文 -->
+        <Border Grid.Column="0" Background="{DynamicResource SidebarBg}" BorderBrush="{DynamicResource Border}"
+                BorderThickness="0,0,1,0" Padding="13,18">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="4,0,0,22">
+                    <Image Width="32" Height="32" VerticalAlignment="Center"
+                           Source="pack://application:,,,/Assets/app.png" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <StackPanel Margin="9,0,0,0">
+                        <TextBlock Uid="app.brand" Text="PowerTimer" FontSize="16.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource SideText}"/>
+                        <TextBlock Uid="app.name" Text="定时电源" FontSize="10" Foreground="{DynamicResource SideTextSub}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <Button x:Name="NavStatus" Uid="nav.status" Content="当前状态" Tag="0" Style="{StaticResource NavBtn}" Click="Nav_Click"/>
+                <Button x:Name="NavCountdown" Uid="nav.countdown" Content="快速倒计时" Tag="1" Style="{StaticResource NavBtn}" Click="Nav_Click"/>
+                <Button x:Name="NavSchedule" Uid="nav.schedule" Content="定时计划" Tag="2" Style="{StaticResource NavBtn}" Click="Nav_Click"/>
+                <Button x:Name="NavRun" Uid="nav.run" Content="运行与自启" Tag="3" Style="{StaticResource NavBtn}" Click="Nav_Click"/>
+                <Button x:Name="NavAppearance" Uid="nav.appearance" Content="外观与语言" Tag="4" Style="{StaticResource NavBtn}" Click="Nav_Click"/>
+                <Button x:Name="NavHelp" Uid="nav.help" Content="使用说明" Tag="5" Style="{StaticResource NavBtn}" Click="Nav_Click"/>
+
+                <!-- 主副两行宣传语：中英日同步 -->
+                <Border Margin="5,20,5,0" Padding="10,10,9,10" Background="{DynamicResource SideChipBg}" CornerRadius="8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Width="3" CornerRadius="1.5" VerticalAlignment="Stretch" Margin="0,1,9,1"
+                                Background="{DynamicResource SideTipAccent}"/>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Uid="app.taglineMain" Text="到点自动执行电源计划" FontSize="12.5" FontWeight="SemiBold"
+                                       LineHeight="19" TextWrapping="Wrap" Foreground="{DynamicResource SideTipAccent}"/>
+                            <TextBlock Uid="app.taglineSub" Text="无需安装额外服务" FontSize="9.5"
+                                       LineHeight="14" TextWrapping="Wrap" Foreground="{DynamicResource SideTipSub}" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Margin="5,16,5,0" Padding="8,4" CornerRadius="6" HorizontalAlignment="Left"
+                        Background="{DynamicResource SideChipBg}">
+                    <TextBlock Text="v3.0.0" FontSize="9.5" FontFamily="Consolas"
+                               Foreground="{DynamicResource SideTextSub}"/>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- 右侧内容 -->
+        <TabControl x:Name="Tabs" Grid.Column="1" BorderThickness="0" Background="Transparent" SelectedIndex="0">
+            <TabControl.Template>
+                <ControlTemplate TargetType="TabControl">
+                    <ContentPresenter ContentSource="SelectedContent"/>
+                </ControlTemplate>
+            </TabControl.Template>
+
+            <!-- 0 当前状态 -->
+            <TabItem>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,18">
+                    <StackPanel MaxWidth="760">
+                        <TextBlock Uid="title.status" Text="当前状态" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,14"/>
+
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock x:Name="StatusTitle" Uid="status.readyTitle" Text="等待执行" FontSize="17"
+                                           FontWeight="SemiBold" Foreground="{DynamicResource StateOk}"/>
+                                <TextBlock x:Name="StatusNote" Uid="status.refreshNote" Text="" FontSize="11.5"
+                                           Foreground="{DynamicResource TextSub}" Margin="0,7,0,0"/>
+                                <TextBlock x:Name="StatusNext" Uid="status.nextDesc" Text="" FontSize="12.5"
+                                           Foreground="{DynamicResource StateInfo}" Margin="0,9,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 固定槽位：同区不同信息分色且不轮换文字 -->
+                        <UniformGrid Columns="3" Margin="0,0,0,14">
+                            <Border Style="{StaticResource CardStyle}" Margin="0,0,6,0">
+                                <StackPanel>
+                                    <TextBlock Uid="status.slotNext" Text="下次执行" Style="{StaticResource Label}"/>
+                                    <TextBlock x:Name="SlotNext" Text="--" FontSize="15" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource StateInfo}" Margin="0,6,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardStyle}" Margin="3,0,3,0">
+                                <StackPanel>
+                                    <TextBlock Uid="status.slotRemain" Text="剩余时间" Style="{StaticResource Label}"/>
+                                    <TextBlock x:Name="SlotRemain" Text="--" FontSize="15" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource StateWarn}" Margin="0,6,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardStyle}" Margin="6,0,0,0">
+                                <StackPanel>
+                                    <TextBlock Uid="status.slotCount" Text="待执行计划" Style="{StaticResource Label}"/>
+                                    <TextBlock x:Name="SlotCount" Text="0" FontSize="15" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource StateAuth}" Margin="0,6,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Uid="status.checklistTitle" Text="待完成设置清单" Style="{StaticResource SectionTitle}"/>
+                                <ItemsControl x:Name="Checklist" Margin="0,10,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 风险区免责声明常驻 -->
+                        <Border Background="{DynamicResource DisclaimBg}" BorderBrush="{DynamicResource DisclaimBorder}"
+                                BorderThickness="1" CornerRadius="12" Padding="14">
+                            <StackPanel>
+                                <TextBlock Uid="app.riskTitle" Text="使用边界与风险提示" FontSize="12.5"
+                                           FontWeight="SemiBold" Foreground="{DynamicResource DisclaimFg}"/>
+                                <TextBlock x:Name="DisclaimerA" Uid="app.disclaimer" Text="" FontSize="11.5" LineHeight="18"
+                                           TextWrapping="Wrap" Foreground="{DynamicResource DisclaimText}" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- 1 快速倒计时 -->
+            <TabItem>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,18">
+                    <StackPanel MaxWidth="680">
+                        <TextBlock Uid="title.countdown" Text="快速倒计时" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,14"/>
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Uid="cd.action" Text="执行动作" Style="{StaticResource Label}"/>
+                                <ComboBox x:Name="RelAction" Style="{StaticResource CompactCombo}" Width="200"
+                                          HorizontalAlignment="Left" Margin="0,6,0,0" SelectionChanged="Action_SelectionChanged"/>
+                                <TextBlock x:Name="RelHint" Uid="cd.hint" Text="" FontSize="11.5"
+                                           Foreground="{DynamicResource StateInfo}" Margin="0,8,0,0"/>
+                                <TextBlock Uid="cd.minutes" Text="多少分钟后执行" Style="{StaticResource Label}" Margin="0,14,0,0"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                    <TextBox x:Name="RelMinutes" Style="{StaticResource Input}" Width="110" Text="30"/>
+                                    <Button Uid="cd.add" Content="添加倒计时" Style="{StaticResource PrimaryBtn}" Margin="10,0,0,0" Click="AddRelative_Click"/>
+                                </StackPanel>
+                                <WrapPanel Margin="0,12,0,0">
+                                    <Button Content="15" Tag="15" Style="{StaticResource SecondaryBtn}" Margin="0,0,6,0" Click="QuickMin_Click"/>
+                                    <Button Content="30" Tag="30" Style="{StaticResource SecondaryBtn}" Margin="0,0,6,0" Click="QuickMin_Click"/>
+                                    <Button Content="60" Tag="60" Style="{StaticResource SecondaryBtn}" Margin="0,0,6,0" Click="QuickMin_Click"/>
+                                    <Button Content="90" Tag="90" Style="{StaticResource SecondaryBtn}" Click="QuickMin_Click"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <Button Uid="cd.abort" Content="取消系统关机倒计时" Style="{StaticResource DangerBtn}" Click="Abort_Click"/>
+                                <TextBlock x:Name="RelMsg" FontSize="11.5" VerticalAlignment="Center" Margin="12,0,0,0"
+                                           Foreground="{DynamicResource StateInfo}"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- 2 定时计划 -->
+            <TabItem>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,18">
+                    <StackPanel MaxWidth="740">
+                        <TextBlock Uid="title.schedule" Text="定时计划" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,14"/>
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Uid="sch.addTitle" Text="添加按时刻重复的计划" Style="{StaticResource SectionTitle}"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <ComboBox x:Name="AbsAction" Style="{StaticResource CompactCombo}" Width="110" SelectionChanged="Action_SelectionChanged"/>
+                                    <TextBox x:Name="AbsTime" Style="{StaticResource Input}" Width="78" Margin="8,0,0,0" Text="23:00"/>
+                                    <ComboBox x:Name="AbsKind" Style="{StaticResource CompactCombo}" Width="120" Margin="8,0,0,0"/>
+                                    <Button Uid="sch.add" Content="添加计划" Style="{StaticResource PrimaryBtn}" Margin="8,0,0,0" Click="AddAt_Click"/>
+                                </StackPanel>
+                                <TextBlock x:Name="AbsHint" Uid="sch.hint" Text="" FontSize="11.5"
+                                           Foreground="{DynamicResource StateInfo}" Margin="0,9,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Uid="sch.listTitle" Text="已安排的计划" Style="{StaticResource SectionTitle}"/>
+                                    <Button Uid="sch.clear" Content="全部取消" Style="{StaticResource DangerBtn}"
+                                            HorizontalAlignment="Right" Click="CancelAll_Click"/>
+                                </Grid>
+                                <ItemsControl x:Name="TaskList"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- 3 运行与自启 -->
+            <TabItem>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,18">
+                    <StackPanel MaxWidth="680">
+                        <TextBlock Uid="title.run" Text="运行与自启" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,14"/>
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <CheckBox x:Name="ChkEnabled" Uid="run.enabled" Content="启用计划值守" Style="{StaticResource Switch}" Click="RunToggle_Click"/>
+                                <TextBlock Uid="run.enabledTip" Text="" Style="{StaticResource Label}" Margin="43,6,0,12"/>
+                                <CheckBox x:Name="ChkAutostart" Uid="run.autostart" Content="登录 Windows 时自动启动" Style="{StaticResource Switch}" Click="RunToggle_Click"/>
+                                <TextBlock Uid="run.autostartTip" Text="" Style="{StaticResource Label}" Margin="43,6,0,12"/>
+                                <TextBlock Uid="run.grace" Text="关机 / 重启前可取消倒计时（秒）" Style="{StaticResource Label}"/>
+                                <TextBox x:Name="GraceSeconds" Style="{StaticResource Input}" Width="90" HorizontalAlignment="Left" Margin="0,6,0,0" Text="30"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                    <Button Uid="run.save" Content="保存策略" Style="{StaticResource PrimaryBtn}" Click="SaveRun_Click"/>
+                                    <TextBlock x:Name="RunMsg" FontSize="11.5" VerticalAlignment="Center" Margin="12,0,0,0"
+                                               Foreground="{DynamicResource StateInfo}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <TextBlock Uid="run.nowTitle" Text="立即执行（用于确认系统权限）" Style="{StaticResource SectionTitle}"/>
+                                <WrapPanel Margin="0,10,0,0">
+                                    <Button Content="锁屏" Tag="lock" Style="{StaticResource SecondaryBtn}" Margin="0,0,8,0" Click="RunNow_Click"/>
+                                    <Button Content="睡眠" Tag="sleep" Style="{StaticResource SecondaryBtn}" Margin="0,0,8,0" Click="RunNow_Click"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- 4 外观与语言 -->
+            <TabItem>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,18">
+                    <StackPanel MaxWidth="680">
+                        <TextBlock Uid="title.appearance" Text="外观与语言" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,14"/>
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <TextBlock Uid="ap.lang" Text="界面语言" Style="{StaticResource Label}"/>
+                                <ComboBox x:Name="LangCombo" Style="{StaticResource CompactCombo}" Width="160"
+                                          HorizontalAlignment="Left" Margin="0,6,0,14" SelectionChanged="Lang_SelectionChanged"/>
+                                <TextBlock Uid="ap.bgMode" Text="背景方式" Style="{StaticResource Label}"/>
+                                <ComboBox x:Name="BgCombo" Style="{StaticResource CompactCombo}" Width="160"
+                                          HorizontalAlignment="Left" Margin="0,6,0,14" SelectionChanged="Bg_SelectionChanged"/>
+                                <TextBlock Uid="ap.bgColor" Text="纯色背景" Style="{StaticResource Label}"/>
+                                <ComboBox x:Name="ColorCombo" Style="{StaticResource CompactCombo}" Width="180"
+                                          HorizontalAlignment="Left" Margin="0,6,0,14" SelectionChanged="Color_SelectionChanged"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Uid="ap.pick" Content="选择背景图片" Style="{StaticResource SecondaryBtn}" Click="PickImage_Click"/>
+                                    <Button Uid="ap.reset" Content="恢复纯色背景" Style="{StaticResource SecondaryBtn}" Margin="8,0,0,0" Click="ResetImage_Click"/>
+                                </StackPanel>
+                                <TextBlock Uid="ap.opacity" Text="背景不透明度" Style="{StaticResource Label}" Margin="0,14,0,0"/>
+                                <Slider x:Name="OpacitySlider" Width="220" HorizontalAlignment="Left" Minimum="0.10" Maximum="1"
+                                        TickFrequency="0.05" ValueChanged="Opacity_Changed"/>
+                                <TextBlock x:Name="ApMsg" FontSize="11.5" Margin="0,8,0,0" Foreground="{DynamicResource StateInfo}"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- 5 使用说明 -->
+            <TabItem>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,18">
+                    <StackPanel MaxWidth="740">
+                        <TextBlock Uid="title.help" Text="使用说明" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,14"/>
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Uid="help.steps" Text="操作步骤" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Uid="help.step1" Text="" Style="{StaticResource Label}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                                <TextBlock Uid="help.step2" Text="" Style="{StaticResource Label}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+                                <TextBlock Uid="help.step3" Text="" Style="{StaticResource Label}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Uid="help.logTitle" Text="最近记录" Style="{StaticResource SectionTitle}"/>
+                                <ItemsControl x:Name="LogList" Margin="0,10,0,0" MaxHeight="180"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{DynamicResource DisclaimBg}" BorderBrush="{DynamicResource DisclaimBorder}"
+                                BorderThickness="1" CornerRadius="12" Padding="14">
+                            <TextBlock x:Name="DisclaimerB" Uid="app.disclaimer" Text="" FontSize="11.5" LineHeight="18"
+                                       TextWrapping="Wrap" Foreground="{DynamicResource DisclaimText}"/>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</Window>

@@ -17,9 +17,11 @@ import urllib.error
 import urllib.request
 from ctypes import wintypes
 
+import re
+
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, BASE)
-from src.version import APP_VERSION  # noqa: E402
+_APP_CS = open(os.path.join(BASE, "src", "PowerTimer.App", "App.xaml.cs"), encoding="utf-8-sig").read()
+APP_VERSION = re.search(r'public const string Version = "([0-9.]+)"', _APP_CS).group(1)
 
 OWNER = "cutealicegirl"
 REPO = "PowerTimer"
@@ -28,9 +30,10 @@ TAG = "v" + APP_VERSION
 SETUP_NAME = "PowerTimer-Setup-%s.exe" % APP_VERSION
 SETUP_PATH = os.path.join(BASE, "installer", "output", SETUP_NAME)
 
-EXCLUDE_DIRS = {".git", "__pycache__", ".webview", "runtime", "output"}
+EXCLUDE_DIRS = {".git", "__pycache__", ".webview", "runtime", "output",
+                "publish", "legacy-python", "bin", "obj", "assets"}
 EXCLUDE_FILES = {"config.json", "PowerTimer.log", "wallpaper.jpg"}
-EXCLUDE_EXT = {".pyc", ".pyo"}
+EXCLUDE_EXT = {".pyc", ".pyo", ".pdb"}
 
 
 class CREDENTIAL(ctypes.Structure):

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""交付校验：编译、6 处版本贯穿、三语键一致、Uid 覆盖、产物大小与 sha256。
+"""交付校验：dotnet 编译、6 处版本贯穿、三语键一致、Uid 覆盖、产物大小与 sha256。
 
 之所以单独做校验脚本：历史上出现过界面徽标已更新但安装包仍指向旧版本，
 以及新增词条只补了中文、英文与日文缺漏的情况；构建期断言可以把问题挡在发布前。
@@ -7,16 +7,13 @@
 
 import hashlib
 import os
-import py_compile
 import re
+import subprocess
 import sys
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE)
-
-from src.localization import DICTIONARIES, Zh, check_parity  # noqa: E402
-from src.theme import decide  # noqa: E402
-from src.version import APP_VERSION, DISCLAIMER, TAGLINES  # noqa: E402
+from src.localization import Zh, check_parity  # noqa: E402
 
 errors = []
 
@@ -30,7 +27,7 @@ def check(cond, message):
 
 
 def read(rel):
-    with open(os.path.join(BASE, rel), "r", encoding="utf-8") as fh:
+    with open(os.path.join(BASE, rel), "r", encoding="utf-8-sig") as fh:
         return fh.read()
 
 
@@ -42,70 +39,85 @@ def sha256(path):
     return h.hexdigest()
 
 
+def app_version():
+    m = re.search(r'public const string Version = "([0-9.]+)"', read("src/PowerTimer.App/App.xaml.cs"))
+    return m.group(1) if m else ""
+
+
+def cs_dict_keys(source, name):
+    m = re.search(r"Dictionary<string, string>\s+" + name + r"\s*=\s*new\(\)\s*\{(.*?)\n    \};",
+                  source, re.S)
+    return set(re.findall(r'\["([^"]+)"\]\s*=', m.group(1))) if m else set()
+
+
 def main():
-    print("== 1. Python 编译 ==")
-    py_files = [os.path.join(BASE, "app.py")] + [
-        os.path.join(BASE, "src", f) for f in sorted(os.listdir(os.path.join(BASE, "src")))
-        if f.endswith(".py")
-    ] + [os.path.join(BASE, "scripts", "verify.py")]
-    for path in py_files:
-        try:
-            py_compile.compile(path, doraise=True)
-        except Exception as exc:
-            errors.append("编译失败 %s: %s" % (os.path.basename(path), exc))
-    check(not errors, "全部 %d 个 Python 文件编译通过" % len(py_files))
+    ver = app_version()
+    print("== 1. WPF 编译 ==")
+    r = subprocess.run(["dotnet", "build", os.path.join(BASE, "src", "PowerTimer.App", "PowerTimer.App.csproj"),
+                        "-c", "Release", "--nologo"], capture_output=True, text=True)
+    check(r.returncode == 0 and "0 个错误" in r.stdout, "dotnet build 通过（0 错误）")
+    if r.returncode != 0:
+        print(r.stdout[-2000:])
 
     print("== 2. 版本单一真源同步 6 处 ==")
-    version_py = read("src/version.py")
-    app_py = read("app.py")
-    ui_html = read("ui.html")
+    app_cs = read("src/PowerTimer.App/App.xaml.cs")
+    csproj = read("src/PowerTimer.App/PowerTimer.App.csproj")
+    xaml = read("src/PowerTimer.App/Views/MainWindow.xaml")
     nsi = read("installer/PowerTimer.nsi")
     readme = read("README.md")
     build_cmd = read("scripts/build.cmd")
-    check('APP_VERSION = "%s"' % APP_VERSION in version_py, "src/version.py APP_VERSION")
-    check('APP_VERSION = "%s"' % APP_VERSION in app_py, "app.py APP_VERSION")
-    check('v%s' % APP_VERSION in ui_html, "ui.html 侧栏 vX.Y.Z 徽标")
-    check('!define APPVER "%s"' % APP_VERSION in nsi, "installer.nsi APPVER")
-    check('!define VIProductVersion "%s.0"' % APP_VERSION in nsi, "installer.nsi VIProductVersion")
-    check('PowerTimer-Setup-%s.exe' % APP_VERSION in nsi, "installer.nsi OutFile")
-    check('v%s' % APP_VERSION in readme, "README.md 版本")
-    check('set "PRODUCT_VER=%s"' % APP_VERSION in build_cmd, "scripts/build.cmd PRODUCT_VER")
+    check(bool(ver), "App.xaml.cs 解析出版本 " + ver)
+    check('public const string Version = "%s"' % ver in app_cs, "App.xaml.cs App.Version")
+    check("<Version>%s</Version>" % ver in csproj, "csproj <Version>")
+    check("v%s" % ver in xaml, "MainWindow.xaml 侧栏 vX.Y.Z 徽标")
+    check('!define APPVER "%s"' % ver in nsi, "installer.nsi APPVER")
+    check('!define VIProductVersion "%s.0"' % ver in nsi, "installer.nsi VIProductVersion")
+    check('PowerTimer-Setup-%s.exe' % ver in nsi, "installer.nsi OutFile")
+    check("v%s" % ver in readme, "README.md 版本")
+    check('set "PRODUCT_VER=%s"' % ver in build_cmd, "scripts/build.cmd PRODUCT_VER")
 
     print("== 3. 三语键一致与 Uid 覆盖 ==")
     diff = check_parity()
     check(not diff, "Zh/En/Ja 键集合完全一致（各 %d 键）" % len(Zh))
-    uids = set(re.findall(r'data-uid="([^"]+)"', ui_html))
+    cs_src = read("src/PowerTimer.App/Services/Localization.cs")
+    cz, ce, cj = cs_dict_keys(cs_src, "Zh"), cs_dict_keys(cs_src, "En"), cs_dict_keys(cs_src, "Ja")
+    check(cz == ce == cj == set(Zh.keys()), "C# 三语字典与单一真源完全一致（各 %d 键）" % len(cz))
+    uids = set(re.findall(r'Uid="([^"]+)"', xaml))
     missing = sorted(u for u in uids if u not in Zh)
-    check(not missing, "ui.html 静态 Uid 全部有词条（%d 个）" % len(uids))
-    js = read("ui/app.js")
-    dyn_uids = set(re.findall(r"L\.Get\('([^']+)'\)|L\.Fmt\('([^']+)'", js))
-    flat = {a or b for a, b in dyn_uids}
-    check(all(k in Zh for k in flat), "ui/app.js 动态 Uid 全部有词条")
-    check(all(len(TAGLINES[k]) == 2 for k in ("zh", "en", "ja")), "中英日主副宣传语同步")
-    check(all(len(DISCLAIMER[k]) > 40 for k in ("zh", "en", "ja")), "中英日免责声明常驻真源")
+    check(not missing, "MainWindow.xaml 静态 Uid 全部有词条（%d 个）" % len(uids))
+    check(bool(Zh.get("app.taglineMain")) and bool(Zh.get("app.taglineSub")), "主副宣传语同步")
+    check(len(Zh.get("app.disclaimer", "")) > 40, "免责声明常驻真源")
     check("PowerTimer" in readme and "PowerTimer" in nsi, "品牌名在 README 与安装向导一致")
 
-    print("== 4. 主题决策自测 ==")
-    dark = decide(0.25, 0.20, 0.30)
-    light = decide(0.88, 0.90, 0.20)
-    check(dark["tone"] == "dark" and 0.32 <= dark["scrim"] <= 0.62, "深色图自适应暗层 32%–62%")
-    check(light["tone"] == "light" and "0.98" in light["popupBg"], "浅色图白层与不透明浮层")
+    print("== 4. 主题与架构约束 ==")
+    theme = read("src/PowerTimer.App/Services/ThemeService.cs")
+    check("Mean * 0.72 + m.LightRatio * 0.28" in theme, "48×48 亮度分布决策公式")
+    check("DynamicResource" in xaml and "#F7F9FC" in read("src/PowerTimer.App/App.xaml"), "浅色设计系统")
+    check("POWERTIMER_APP" in read("src/PowerTimer.App/Models/Config.cs"), "配置层条件编译隔离 WPF 类型")
+    check("LockWorkStation" in read("src/PowerTimer.App/Services/PowerService.cs"), "锁屏不模拟按键")
 
     print("== 5. 产物大小与 sha256 ==")
-    targets = ["app.py", "ui.html", "ui/app.css", "ui/app.js", "README.md",
-               "installer/PowerTimer.nsi", "scripts/build.cmd"]
+    targets = [
+        "src/PowerTimer.App/App.xaml.cs",
+        "src/PowerTimer.App/Views/MainWindow.xaml",
+        "src/PowerTimer.App/Views/MainWindow.xaml.cs",
+        "src/PowerTimer.App/Services/Localization.cs",
+        "installer/PowerTimer.nsi",
+        "README.md",
+        "scripts/build.cmd",
+    ]
     for rel in targets:
         path = os.path.join(BASE, rel)
         if os.path.isfile(path):
-            print("  %-32s %8d B  sha256=%s" % (rel, os.path.getsize(path), sha256(path)))
+            print("  %-56s %8d B  sha256=%s" % (rel, os.path.getsize(path), sha256(path)))
         else:
             errors.append("缺失产物: " + rel)
-    setup = os.path.join(BASE, "installer", "output", "PowerTimer-Setup-%s.exe" % APP_VERSION)
+    setup = os.path.join(BASE, "installer", "output", "PowerTimer-Setup-%s.exe" % ver)
     if os.path.isfile(setup):
-        print("  %-32s %8d B  sha256=%s" % (
-            "PowerTimer-Setup.exe", os.path.getsize(setup), sha256(setup)))
+        print("  %-56s %8d B  sha256=%s" % (
+            "installer/output/PowerTimer-Setup-%s.exe" % ver, os.path.getsize(setup), sha256(setup)))
     else:
-        print("  NOTE 未生成 NSIS 安装包（当前环境无 makensis；见 README 验证边界）")
+        errors.append("缺失安装包: " + setup)
 
     print("")
     if errors:

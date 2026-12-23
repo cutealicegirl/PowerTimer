@@ -7,7 +7,34 @@
 品牌名在所有语言都保持 PowerTimer；「定时电源」只作为中文界面的官方中文名。
 """
 
-from .version import APP_NAME, DISCLAIMER, TAGLINES
+# 本文件是三语单一真源，自包含品牌、宣传语与免责声明，不再依赖旧版 Python 入口的 version.py。
+APP_NAME = "PowerTimer"
+TAGLINES = {
+    "zh": ("到点自动执行电源计划", "无需安装额外服务"),
+    "en": ("Power actions right on schedule", "No extra service required"),
+    "ja": ("決めた時刻に電源操作を自動実行", "追加サービス不要"),
+}
+DISCLAIMER = {
+    "zh": (
+        "仅用于个人电脑，不可用于生产环境、公用电脑或高安全场景；"
+        "定时任务只按计划触发系统电源操作，不验证使用者的身份，"
+        "不能替代密码、PIN 或 2FA；执行前请保存工作，倒计时期间可取消；"
+        "本程序不会替换系统默认锁屏壁纸。"
+    ),
+    "en": (
+        "For personal computers only; do not use in production, shared, or "
+        "high-security environments. Scheduled actions only trigger system power "
+        "operations and do not verify the identity of the person at the keyboard; "
+        "they cannot replace a password, PIN, or 2FA. Save your work beforehand; "
+        "the countdown can be cancelled. This app never replaces the system lock screen wallpaper."
+    ),
+    "ja": (
+        "個人用 PC 専用です。業務環境・共有 PC・高セキュリティ用途では使用しないでください。"
+        "予定操作は電源動作を呼び出すだけで、操作者の本人確認は行わず、"
+        "パスワード・PIN・2FA の代わりにはなりません。実行前に作業を保存してください。"
+        "カウントダウン中は取り消せます。システムのロック画面壁紙は変更しません。"
+    ),
+}
 
 Zh = {
     # ---- 应用与品牌 ----
@@ -700,6 +727,169 @@ Ja = {
     "uninstall.working": "アンインストール中",
     "uninstall.done": "アンインストール完了",
 }
+
+
+# WPF 版界面补充词条：三语键集合仍必须完全一致。
+EXTRA_ZH = {
+    "status.readyTitle": "等待执行",
+    "status.refreshNote": "刷新时间：{time}",
+    "status.nextDesc": "{action} · {when}",
+    "status.slotRemain": "剩余时间",
+    "status.slotCount": "待执行计划",
+    "status.checklistTitle": "待完成设置清单",
+    "status.dryRun": "演练已触发：{action}",
+    "status.executed": "已执行：{action}",
+    "status.failed": "执行失败：{action}",
+    "cd.action": "执行动作",
+    "cd.hint": "{action} 会在倒计时结束后触发，倒计时期间可取消。",
+    "cd.minutes": "多少分钟后执行",
+    "cd.add": "添加倒计时",
+    "cd.abort": "取消系统关机倒计时",
+    "sch.addTitle": "添加按时刻重复的计划",
+    "sch.add": "添加计划",
+    "sch.hint": "{action} · {when} · {kind}",
+    "sch.listTitle": "已安排的计划",
+    "sch.clear": "全部取消",
+    "run.enabled": "启用计划值守",
+    "run.enabledTip": "关闭后不会触发任何计划，已保存的计划会保留。",
+    "run.autostart": "登录 Windows 时自动启动",
+    "run.autostartTip": "关闭窗口仅缩到托盘继续值守，不影响计划执行。",
+    "run.grace": "关机 / 重启前可取消倒计时（秒）",
+    "run.save": "保存策略",
+    "run.nowTitle": "立即执行（用于确认系统权限）",
+    "ap.lang": "界面语言",
+    "ap.bgMode": "背景方式",
+    "ap.bgColor": "纯色背景",
+    "ap.pick": "选择背景图片",
+    "ap.reset": "恢复纯色背景",
+    "ap.opacity": "背景不透明度",
+    "help.steps": "操作步骤",
+    "help.logTitle": "最近记录",
+    "tray.open": "打开主窗口",
+    "tray.active": "{count} 项计划待执行",
+    "tray.idle": "暂无待执行计划",
+    "tray.minimized": "已在后台值守，双击托盘图标可打开窗口",
+    "todo.disabled": "启用计划值守",
+    "todo.autostart": "开启登录自启",
+    "todo.noTask": "添加第一个定时计划",
+    "err.invalidMinutes": "请输入 1～43200 之间的分钟数",
+    "err.invalidTime": "请输入 HH:MM 格式的时刻",
+    "err.badRepeat": "请选择重复方式",
+    "msg.added": "已添加计划",
+    "msg.cancelled": "已取消计划",
+    "msg.cancelledAll": "已取消全部计划",
+    "repeat.weekend": "仅周末",
+    "repeat.weekly": "每周一",
+    "bg.solid": "纯色背景",
+    "bg.image": "自定义图片",
+}
+EXTRA_EN = {
+    "status.readyTitle": "Waiting for schedule",
+    "status.refreshNote": "Last refreshed: {time}",
+    "status.nextDesc": "{action} · {when}",
+    "status.slotRemain": "Time left",
+    "status.slotCount": "Pending tasks",
+    "status.checklistTitle": "Setup checklist",
+    "status.dryRun": "Dry run triggered: {action}",
+    "status.executed": "Executed: {action}",
+    "status.failed": "Failed: {action}",
+    "cd.action": "Power action",
+    "cd.hint": "{action} runs when the countdown ends; it can be cancelled before then.",
+    "cd.minutes": "Minutes from now",
+    "cd.add": "Add countdown",
+    "cd.abort": "Cancel system shutdown",
+    "sch.addTitle": "Add a repeating schedule",
+    "sch.add": "Add schedule",
+    "sch.hint": "{action} · {when} · {kind}",
+    "sch.listTitle": "Scheduled tasks",
+    "sch.clear": "Cancel all",
+    "run.enabled": "Enable schedule monitoring",
+    "run.enabledTip": "When off, no task triggers; saved tasks are kept.",
+    "run.autostart": "Start with Windows",
+    "run.autostartTip": "Closing the window only minimizes to tray; schedules keep running.",
+    "run.grace": "Cancellable countdown before shutdown / restart (seconds)",
+    "run.save": "Save policy",
+    "run.nowTitle": "Run now (to confirm system permissions)",
+    "ap.lang": "Language",
+    "ap.bgMode": "Background mode",
+    "ap.bgColor": "Solid color",
+    "ap.pick": "Choose background image",
+    "ap.reset": "Restore solid background",
+    "ap.opacity": "Background opacity",
+    "help.steps": "How to use",
+    "help.logTitle": "Recent activity",
+    "tray.open": "Open window",
+    "tray.active": "{count} pending task(s)",
+    "tray.idle": "No pending tasks",
+    "tray.minimized": "Running in tray; double-click the tray icon to open",
+    "todo.disabled": "Enable schedule monitoring",
+    "todo.autostart": "Enable start with Windows",
+    "todo.noTask": "Add your first schedule",
+    "err.invalidMinutes": "Enter 1 to 43200 minutes",
+    "err.invalidTime": "Enter HH:MM",
+    "err.badRepeat": "Choose a repeat rule",
+    "msg.added": "Schedule added",
+    "msg.cancelled": "Schedule cancelled",
+    "msg.cancelledAll": "All schedules cancelled",
+    "repeat.weekend": "Weekends only",
+    "repeat.weekly": "Every Monday",
+    "bg.solid": "Solid color",
+    "bg.image": "Custom image",
+}
+EXTRA_JA = {
+    "status.readyTitle": "実行待ち",
+    "status.refreshNote": "最终更新：{time}",
+    "status.nextDesc": "{action} · {when}",
+    "status.slotRemain": "残り時間",
+    "status.slotCount": "予定件数",
+    "status.checklistTitle": "設定チェックリスト",
+    "status.dryRun": "ドライラン実行：{action}",
+    "status.executed": "実行しました：{action}",
+    "status.failed": "実行失敗：{action}",
+    "cd.action": "電源操作",
+    "cd.hint": "カウントダウン終了後に {action} を実行します。途中で取り消せます。",
+    "cd.minutes": "何分後に実行するか",
+    "cd.add": "カウントダウンを追加",
+    "cd.abort": "シャットダウンを取り消す",
+    "sch.addTitle": "時刻指定の定期予定を追加",
+    "sch.add": "予定を追加",
+    "sch.hint": "{action} · {when} · {kind}",
+    "sch.listTitle": "登録済みの予定",
+    "sch.clear": "すべて取り消す",
+    "run.enabled": "予定の監視を有効にする",
+    "run.enabledTip": "オフでも保存済みの予定は保持されます。",
+    "run.autostart": "Windows ログイン時に自動起動",
+    "run.autostartTip": "ウィンドウを閉じてもトレイで監視を続けます。",
+    "run.grace": "シャットダウン／再起動前の取り消し可能時間（秒）",
+    "run.save": "設定を保存",
+    "run.nowTitle": "今すぐ実行（権限の確認用）",
+    "ap.lang": "表示言語",
+    "ap.bgMode": "背景方式",
+    "ap.bgColor": "単色背景",
+    "ap.pick": "背景画像を選択",
+    "ap.reset": "単色背景に戻す",
+    "ap.opacity": "背景の不透明度",
+    "help.steps": "使い方",
+    "help.logTitle": "最近の記録",
+    "tray.open": "ウィンドウを開く",
+    "tray.active": "{count} 件の予定待ち",
+    "tray.idle": "予定はありません",
+    "tray.minimized": "トレイで動作中です。アイコンをダブルクリックして開いてください",
+    "todo.disabled": "予定の監視を有効にする",
+    "todo.autostart": "自動起動を有効にする",
+    "todo.noTask": "最初の予定を追加する",
+    "err.invalidMinutes": "1～43200 分を入力してください",
+    "err.invalidTime": "HH:MM 形式で入力してください",
+    "err.badRepeat": "繰り返し方法を選択してください",
+    "msg.added": "予定を追加しました",
+    "msg.cancelled": "予定を取り消しました",
+    "msg.cancelledAll": "すべての予定を取り消しました",
+    "repeat.weekend": "週末のみ",
+    "repeat.weekly": "毎週月曜",
+    "bg.solid": "単色背景",
+    "bg.image": "カスタム画像",
+}
+Zh.update(EXTRA_ZH); En.update(EXTRA_EN); Ja.update(EXTRA_JA)
 
 DICTIONARIES = {"zh": Zh, "en": En, "ja": Ja}
 
