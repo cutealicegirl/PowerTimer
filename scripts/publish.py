@@ -85,6 +85,8 @@ def api(method, path, payload=None, body_bytes=None, content_type=None,
     try:
         with urllib.request.urlopen(req, timeout=180) as resp:
             body = resp.read()
+            if not body:
+                return b"" if as_bytes else None
             return body if as_bytes else json.loads(body.decode("utf-8"))
     except urllib.error.HTTPError as exc:
         err = exc.read().decode("utf-8", errors="replace")
@@ -151,6 +153,18 @@ def commit_tree(files):
         base_sha = info["object"]["sha"]
         commit = api("GET", "/repos/%s/%s/git/commits/%s" % (OWNER, REPO, base_sha))
         base_tree_sha = commit["tree"]["sha"]
+    # 本地 Git blob SHA-1 与远端树逐项比对，内容一致时跳过重复提交。
+    remote_tree = api("GET", "/repos/%s/%s/git/trees/%s?recursive=1" % (
+        OWNER, REPO, base_tree_sha))["tree"]
+    remote_map = {item["path"]: item["sha"] for item in remote_tree
+                  if item["type"] == "blob"}
+    local_map = {}
+    for rel, full in files.items():
+        content = open(full, "rb").read()
+        local_map[rel] = hashlib.sha1(b"blob %d\0" % len(content) + content).hexdigest()
+    if local_map == remote_map:
+        return base_sha
+
     tree_entries = []
     for rel, full in sorted(files.items()):
         content = open(full, "rb").read()
