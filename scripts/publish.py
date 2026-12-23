@@ -65,8 +65,9 @@ def read_github_token():
 TOKEN = read_github_token()
 
 
-def api(method, path, payload=None, raw=None, content_type=None, host="api.github.com"):
-    """统一 REST 调用；返回解析后的 JSON 或原始字节。"""
+def api(method, path, payload=None, body_bytes=None, content_type=None,
+        host="api.github.com", as_bytes=False):
+    """统一 REST 调用；body_bytes 用于原始请求体，as_bytes 用于原始响应体。"""
     url = "https://%s%s" % (host, path)
     headers = {
         "Authorization": "Bearer " + TOKEN,
@@ -74,7 +75,7 @@ def api(method, path, payload=None, raw=None, content_type=None, host="api.githu
         "User-Agent": "PowerTimer-Publisher",
         "X-GitHub-Api-Version": "2022-11-28",
     }
-    data = raw
+    data = body_bytes
     if payload is not None:
         data = json.dumps(payload).encode("utf-8")
         headers["Content-Type"] = "application/json"
@@ -84,7 +85,7 @@ def api(method, path, payload=None, raw=None, content_type=None, host="api.githu
     try:
         with urllib.request.urlopen(req, timeout=180) as resp:
             body = resp.read()
-            return json.loads(body.decode("utf-8")) if not raw else body
+            return body if as_bytes else json.loads(body.decode("utf-8"))
     except urllib.error.HTTPError as exc:
         err = exc.read().decode("utf-8", errors="replace")
         raise RuntimeError("%s %s -> HTTP %s: %s" % (method, path, exc.code, err[:400]))
@@ -195,10 +196,10 @@ def upload_asset(release):
         data = fh.read()
     asset = api("POST",
                 "/repos/%s/%s/releases/%s/assets?name=%s" % (OWNER, REPO, release["id"], SETUP_NAME),
-                raw=data, content_type="application/octet-stream", host="uploads.github.com")
+                body_bytes=data, content_type="application/octet-stream", host="uploads.github.com")
     # 从远端下载资产逐字节核对 sha256，确保上传没有截断或损坏。
     remote = api("GET", "/repos/%s/%s/releases/assets/%s" % (OWNER, REPO, asset["id"]),
-                 raw=True, content_type="application/octet-stream")
+                 as_bytes=True, content_type="application/octet-stream")
     remote_sha = sha256_bytes(remote)
     if remote_sha != local_sha or len(remote) != local_size:
         raise RuntimeError("远端资产校验失败：local=%s/%d remote=%s/%d" % (
