@@ -1,0 +1,15 @@
+[2026-11-07 00:15:57] === PowerTimer 启动 (dry_run=False) ===
+[2026-11-07 00:23:40] === PowerTimer 启动 (dry_run=False) ===
+[2026-11-07 00:25:47] === PowerTimer 启动 (dry_run=False) ===
+[2026-11-07 00:27:22] === PowerTimer 启动 (dry_run=False) ===
+[2026-11-07 00:28:18] === PowerTimer 启动 (dry_run=False) ===
+[2026-11-07 04:20:07] === PowerTimer 启动 (dry_run=False) ===
+[2026-11-07 04:46:03] === PowerTimer 退出 ===
+[2026-11-07 04:46:06] === PowerTimer 启动 (dry_run=False) ===
+[2026-11-07 04:54:05] 执行计划任务: c73cd37c sleep
+[2026-11-07 04:57:12] 执行计划任务: 1a971a98 shutdown
+[2026-11-07 04:57:12] InitiateSystemShutdownExW 失败 code=5，尝试兜底
+[2026-11-11 23:28:39] === PowerTimer 启动 (dry_run=False) ===
+[2026-11-19 00:52:12] === PowerTimer 启动 (dry_run=False) ===
+[2026-12-24 05:52:56] === PowerTimer 启动 (dry_run=False) ===
+[2026-12-24 05:53:19] === PowerTimer 退出 ===

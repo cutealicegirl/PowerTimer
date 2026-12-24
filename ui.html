@@ -2,273 +2,926 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PowerTimer</title>
-<!-- 版本同步第 4 处：侧栏 vX.Y.Z 徽标，scripts/verify.py 核对 -->
-<link rel="stylesheet" href="ui/app.css">
+<title>定时电源</title>
+<style>
+  :root{
+    --bg:#F4F5F9;
+    --card:#FFFFFF;
+    --ink:#171A22;
+    --ink-2:#4B5261;
+    --muted:#868DA0;
+    --line:#E8EAF1;
+    --accent:#5B5BD6;
+    --accent-2:#8B5CF6;
+    --accent-soft:#F1F0FF;
+    --danger:#E5484D;
+    --shadow:0 10px 30px -22px rgba(24,28,48,.5);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    font-family:"Microsoft YaHei UI","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+    background:var(--bg);color:var(--ink);overflow:hidden;
+    font-size:13.5px;-webkit-font-smoothing:antialiased;
+  }
+  button,input{font-family:inherit}
+  button{cursor:pointer;border:none;background:none;color:inherit}
+  .app{display:flex;height:100vh;overflow:hidden}
+
+  /* ---------------- 左侧栏 ---------------- */
+  .rail{
+    width:238px;flex:none;position:relative;overflow:hidden;
+    background:linear-gradient(168deg,#332A7C 0%,#4C46CE 48%,#7C3AED 100%);
+    color:#fff;padding:24px 18px 18px;display:flex;flex-direction:column;
+  }
+  .rail::before{
+    content:"";position:absolute;width:230px;height:230px;right:-110px;top:-90px;
+    background:radial-gradient(circle,rgba(255,255,255,.30),rgba(255,255,255,0) 70%);
+    border-radius:50%;
+  }
+  .rail::after{
+    content:"";position:absolute;width:260px;height:260px;left:-150px;bottom:-120px;
+    background:radial-gradient(circle,rgba(168,85,247,.55),rgba(168,85,247,0) 70%);
+    border-radius:50%;
+  }
+  .brand{display:flex;align-items:center;gap:11px;position:relative;z-index:1}
+  .logo{
+    width:38px;height:38px;border-radius:12px;flex:none;
+    background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 18px -10px rgba(0,0,0,.6);
+  }
+  .logo svg{width:21px;height:21px}
+  .bname{font-size:15.5px;font-weight:700;letter-spacing:.3px}
+  .bsub{font-size:10.5px;letter-spacing:2px;color:rgba(255,255,255,.55);margin-top:2px}
+
+  .nav{display:flex;flex-direction:column;gap:4px;margin-top:26px;position:relative;z-index:1}
+  .navitem{
+    display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:11px;
+    color:rgba(255,255,255,.72);font-size:13.5px;text-align:left;
+    transition:background .16s,color .16s;position:relative;
+  }
+  .navitem svg{width:17px;height:17px;opacity:.9}
+  .navitem:hover{background:rgba(255,255,255,.10);color:#fff}
+  .navitem.active{background:rgba(255,255,255,.17);color:#fff;font-weight:600}
+  .navitem.active::before{
+    content:"";position:absolute;left:-18px;top:50%;transform:translateY(-50%);
+    width:3px;height:16px;border-radius:0 3px 3px 0;background:#fff;
+  }
+  .badge{
+    margin-left:auto;min-width:19px;height:19px;padding:0 6px;border-radius:9px;
+    background:rgba(255,255,255,.22);font-size:11px;font-weight:600;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .badge.zero{display:none}
+
+  .nextcard{
+    margin-top:auto;position:relative;z-index:1;
+    background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);
+    border-radius:16px;padding:14px 15px;
+  }
+  .nc-label{font-size:11px;letter-spacing:1.2px;color:rgba(255,255,255,.62)}
+  .nc-time{
+    font-size:26px;font-weight:600;letter-spacing:.5px;margin-top:6px;
+    font-variant-numeric:tabular-nums;line-height:1.15;
+  }
+  .nc-sub{font-size:11.5px;color:rgba(255,255,255,.66);margin-top:6px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .railfoot{position:relative;z-index:1;margin-top:14px}
+  .afrow{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;
+    color:rgba(255,255,255,.82)}
+  .switch{
+    width:38px;height:21px;border-radius:11px;background:rgba(0,0,0,.28);
+    position:relative;transition:background .18s;flex:none;
+  }
+  .switch::after{
+    content:"";position:absolute;width:15px;height:15px;border-radius:50%;background:#fff;
+    top:3px;left:3px;transition:transform .18s;box-shadow:0 1px 3px rgba(0,0,0,.3);
+  }
+  .switch.on{background:#34C759}
+  .switch.on::after{transform:translateX(17px)}
+  .railnote{font-size:11px;color:rgba(255,255,255,.5);margin-top:9px;line-height:1.5}
+  .exitbtn{
+    margin-top:10px;width:100%;padding:8px 0;border-radius:10px;font-size:12px;
+    color:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.22);
+    background:rgba(255,255,255,.06);transition:all .15s;position:relative;z-index:1;
+  }
+  .exitbtn:hover{color:#fff;background:rgba(229,72,77,.55);border-color:rgba(229,72,77,.7)}
+
+  /* ---------------- 主区域 ---------------- */
+  main{flex:1;min-width:0;display:flex;flex-direction:column;padding:22px 26px 20px;
+    overflow:hidden;position:relative}
+  .scrim{position:absolute;inset:0;pointer-events:none;z-index:0;transition:opacity .3s}
+  main > *:not(.scrim){position:relative;z-index:1}
+  body.wp main{background-size:cover;background-position:center;background-repeat:no-repeat}
+  body.wp .card{background:rgba(255,255,255,.45);border-color:rgba(255,255,255,.55);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 8px 26px rgba(20,24,40,.10)}
+  body.wp .task{background:rgba(255,255,255,.42)}
+  body.wp .empty{background:rgba(255,255,255,.35)}
+  body.wp .pill{background:rgba(255,255,255,.62)}
+  body.wp .chip{background:rgba(255,255,255,.60)}
+  body.wp .numfield,body.wp .timefield{background:rgba(255,255,255,.55)}
+  /* 浅色字体 + 壁纸：玻璃自动切换为深色半透明，保证可读 */
+  body.wp.lightink .card{background:rgba(12,15,24,.45);border-color:rgba(255,255,255,.15)}
+  body.wp.lightink .task{background:rgba(255,255,255,.08)}
+  body.wp.lightink .empty{background:rgba(255,255,255,.06)}
+  body.wp.lightink .pill{background:rgba(255,255,255,.14)}
+  body.wp.lightink .chip{background:rgba(255,255,255,.14)}
+  body.wp.lightink .numfield,body.wp.lightink .timefield{background:rgba(255,255,255,.10)}
+  .topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex:none}
+  .topbar h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.2px}
+  .topbar p{margin:5px 0 0;font-size:12.5px;color:var(--muted)}
+  .pill{
+    display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:20px;
+    background:#fff;border:1px solid var(--line);font-size:12.5px;color:var(--ink-2);
+    box-shadow:var(--shadow);white-space:nowrap;
+  }
+  .pill i{width:7px;height:7px;border-radius:50%;background:#B9BFCC;display:block}
+  .pill.live i{background:#22C55E;box-shadow:0 0 0 3px rgba(34,197,94,.16)}
+  .pill.live{color:#15803D;border-color:#D6F0DE;background:#F4FCF6}
+
+  .views{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;margin-top:16px;padding-right:2px}
+  .views::-webkit-scrollbar{width:7px}
+  .views::-webkit-scrollbar-thumb{background:#D8DCE6;border-radius:4px}
+  .view{display:flex;flex-direction:column;gap:14px;animation:fade .22s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  .hidden{display:none !important}
+
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:17px 18px;box-shadow:var(--shadow);
+  }
+  .card-title{font-size:12.5px;font-weight:600;color:var(--ink-2);margin-bottom:13px;
+    display:flex;align-items:center;gap:8px}
+  .card-title span{font-weight:400;color:var(--muted);font-size:11.5px}
+
+  /* 动作选择 */
+  .actgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .act{
+    border:1px solid var(--line);border-radius:15px;padding:13px 6px 11px;
+    display:flex;flex-direction:column;align-items:center;gap:8px;
+    color:var(--ink-2);background:#FCFCFE;transition:all .16s;
+  }
+  .act svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;
+    stroke-linecap:round;stroke-linejoin:round}
+  .act span{font-size:12.5px;font-weight:500}
+  .act:hover{border-color:#CFCFF5;background:#FAF9FF;transform:translateY(-1px)}
+  .act.on{
+    border-color:transparent;color:var(--accent);
+    background:linear-gradient(160deg,#F3F2FF,#EDEBFF);
+    box-shadow:0 0 0 1.5px var(--accent) inset,0 10px 22px -18px var(--accent);
+    font-weight:600;
+  }
+  .act.on span{font-weight:600}
+
+  /* 时间输入 */
+  .timerow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .numfield{display:flex;align-items:baseline;gap:6px;background:#F5F6FA;border-radius:13px;
+    padding:9px 14px;border:1px solid transparent;transition:all .16s}
+  .numfield:focus-within{background:#fff;border-color:#C7C5F7;box-shadow:0 0 0 3px rgba(91,91,214,.10)}
+  .numfield input{
+    width:52px;border:none;background:none;outline:none;text-align:center;
+    font-size:26px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;
+    -moz-appearance:textfield;
+  }
+  .numfield input::-webkit-outer-spin-button,
+  .numfield input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .numfield em{font-style:normal;font-size:12px;color:var(--muted)}
+  .colon{font-size:22px;color:#C3C8D4;font-weight:600;margin:0 -4px}
+  .chips{display:flex;gap:7px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+  .chip{
+    padding:7px 12px;border-radius:20px;border:1px solid var(--line);background:#fff;
+    font-size:12px;color:var(--ink-2);transition:all .15s;
+  }
+  .chip:hover{border-color:#C7C5F7;color:var(--accent);background:#FAF9FF}
+  .preview{margin-top:13px;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:7px}
+  .preview b{color:var(--accent);font-weight:600}
+  .preview .dot{width:5px;height:5px;border-radius:50%;background:#D5D9E3}
+
+  /* 指定时间 */
+  .absrow{display:flex;align-items:center;gap:18px}
+  .timefield{
+    background:#F5F6FA;border:1px solid transparent;border-radius:14px;padding:10px 16px;
+    display:flex;align-items:center;gap:10px;transition:all .16s;
+  }
+  .timefield:focus-within{background:#fff;border-color:#C7C5F7;box-shadow:0 0 0 3px rgba(91,91,214,.10)}
+  .timefield input{
+    border:none;background:none;outline:none;font-size:27px;font-weight:600;
+    color:var(--ink);letter-spacing:1px;font-variant-numeric:tabular-nums;width:118px;
+  }
+  .timefield input::-webkit-calendar-picker-indicator{opacity:.35;cursor:pointer;width:15px}
+  .seg{display:inline-flex;background:#EFF1F6;border-radius:11px;padding:3px;gap:2px}
+  .seg button{
+    padding:7px 14px;border-radius:9px;font-size:12.5px;color:var(--ink-2);
+    transition:all .16s;
+  }
+  .seg button.on{background:#fff;color:var(--accent);font-weight:600;
+    box-shadow:0 1px 4px rgba(20,24,40,.13)}
+  .abs-hint{margin-left:auto;font-size:12.5px;color:var(--muted);text-align:right}
+  .abs-hint b{color:var(--ink);font-weight:600}
+
+  .primary{
+    height:49px;border-radius:15px;font-size:14.5px;font-weight:600;color:#fff;
+    background:linear-gradient(120deg,#5B5BD6,#8B5CF6);
+    box-shadow:0 14px 28px -16px rgba(91,91,214,.85);
+    transition:transform .14s,box-shadow .14s,opacity .14s;flex:none;
+  }
+  .primary:hover{transform:translateY(-1px);box-shadow:0 18px 30px -16px rgba(91,91,214,.9)}
+  .primary:active{transform:translateY(0);opacity:.92}
+  .primary:disabled{opacity:.55;cursor:not-allowed;transform:none}
+
+  /* 任务列表 */
+  .tasklist{display:flex;flex-direction:column;gap:9px}
+  .task{
+    display:flex;align-items:center;gap:13px;padding:13px 14px;border-radius:15px;
+    background:#FAFBFD;border:1px solid #EEF0F6;transition:all .15s;
+  }
+  .task:hover{border-color:#DCDBF8;background:#FBFBFF}
+  .ticon{
+    width:36px;height:36px;border-radius:11px;flex:none;display:flex;align-items:center;
+    justify-content:center;background:var(--accent-soft);color:var(--accent);
+  }
+  .ticon svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;
+    stroke-linecap:round;stroke-linejoin:round}
+  .tmain{min-width:0;flex:1}
+  .ttitle{font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .ttag{font-size:10.5px;font-weight:500;color:#7A78C9;background:#F0EFFF;
+    padding:2px 7px;border-radius:6px}
+  .tsub{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .tremain{
+    font-size:15px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums;
+    letter-spacing:.4px;margin-right:4px;
+  }
+  .tdel{
+    padding:7px 12px;border-radius:9px;font-size:12px;color:var(--muted);
+    border:1px solid transparent;transition:all .15s;
+  }
+  .tdel:hover{background:#FDEDEE;color:var(--danger);border-color:#F8D9DA}
+  .empty{
+    border:1.5px dashed #E2E5EE;border-radius:16px;padding:40px 20px;text-align:center;
+    color:var(--muted);background:#FCFCFE;
+  }
+  .empty svg{width:38px;height:38px;stroke:#CFD4E0;fill:none;stroke-width:1.4;
+    stroke-linecap:round;stroke-linejoin:round;margin-bottom:12px}
+  .empty p{margin:0;font-size:13px}
+  .empty small{display:block;margin-top:6px;font-size:11.5px;color:#A8AEBE}
+  .listfoot{display:flex;align-items:center;justify-content:space-between;margin-top:13px}
+  .listfoot .tip{font-size:11.5px;color:var(--muted)}
+  .ghost{
+    padding:8px 15px;border-radius:10px;border:1px solid var(--line);background:#fff;
+    font-size:12.5px;color:var(--ink-2);transition:all .15s;
+  }
+  .ghost:hover{border-color:#F3C6C7;color:var(--danger);background:#FFF8F8}
+  body.wp .ghost{background:rgba(255,255,255,.55)}
+  body.wp.lightink .ghost{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.22)}
+  body.wp.lightink .ghost:hover{background:rgba(229,72,77,.28);color:#FFD9DA;border-color:rgba(229,72,77,.5)}
+
+  /* 系统关机倒计时警告 */
+  .warn{
+    display:none;align-items:center;gap:11px;padding:12px 15px;border-radius:14px;
+    background:#FFF4F4;border:1px solid #FAD7D8;color:#B42318;font-size:13px;flex:none;
+  }
+  .warn.show{display:flex}
+  .warn b{font-variant-numeric:tabular-nums}
+  .warn button{
+    margin-left:auto;padding:7px 14px;border-radius:9px;background:#fff;
+    border:1px solid #F3C6C7;color:#B42318;font-size:12px;font-weight:600;
+  }
+  .warn button:hover{background:#B42318;color:#fff;border-color:#B42318}
+
+  /* 个性化 */
+  .wp-preview{
+    height:130px;border-radius:14px;border:1.5px dashed var(--line);
+    background-color:#F5F6FA;background-size:cover;background-position:center;
+    display:flex;align-items:center;justify-content:center;color:var(--muted);
+    font-size:12px;margin-bottom:12px;
+  }
+  .wp-preview.has{border-style:solid}
+  .btnrow{display:flex;gap:9px}
+  .btnrow .ghost{flex:none}
+  .sliderrow{display:flex;align-items:center;gap:14px}
+  .sliderrow input[type=range]{flex:1;accent-color:var(--accent);height:4px;cursor:pointer}
+  .sliderrow b{font-size:13px;color:var(--accent);min-width:42px;text-align:right;
+    font-variant-numeric:tabular-nums}
+  .swatches{display:flex;gap:9px;flex-wrap:wrap}
+  .swatch{
+    width:30px;height:30px;border-radius:50%;border:2px solid var(--line);
+    transition:all .15s;position:relative;
+  }
+  .swatch:hover{transform:scale(1.12)}
+  .swatch.on{box-shadow:0 0 0 2px var(--accent);border-color:transparent}
+  .customrow{margin-top:13px;display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--ink-2)}
+  .customrow input[type=color]{
+    width:44px;height:30px;border:1px solid var(--line);border-radius:8px;
+    background:none;padding:2px;cursor:pointer;
+  }
+  .themehint{margin-top:10px;font-size:11.5px;color:var(--muted);line-height:1.6}
+
+  /* toast */
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);
+    background:rgba(23,26,34,.93);color:#fff;padding:11px 18px;border-radius:12px;
+    font-size:12.5px;opacity:0;pointer-events:none;transition:all .22s;
+    box-shadow:0 14px 30px -14px rgba(0,0,0,.6);max-width:70%;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.err{background:rgba(196,42,48,.95)}
+</style>
 </head>
 <body>
 <div class="app">
   <aside class="rail">
     <div class="brand">
-      <div class="logo" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9"
              stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 3.6v8.2"/><path d="M6.9 6.6a7.4 7.4 0 1 0 10.2 0"/>
         </svg>
       </div>
-      <div class="btext">
-        <div class="bname" data-uid="app.name">定时电源</div>
-        <div class="bbrand">PowerTimer</div>
+      <div>
+        <div class="bname">定时电源</div>
+        <div class="bsub">POWERTIMER</div>
       </div>
     </div>
-    <div class="tagline">
-      <div class="tag-main" data-uid="app.taglineMain">到点自动执行电源计划</div>
-      <div class="tag-sub" data-uid="app.taglineSub">无需安装额外服务</div>
-    </div>
 
-    <nav class="nav" id="nav">
-      <button class="navitem active" data-view="status">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.6V12l3.1 1.9"/></svg>
-        <span data-uid="nav.status">当前状态</span>
+    <nav class="nav">
+      <button class="navitem active" data-view="rel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8.4"/><path d="M12 7.6V12l3.1 1.9"/>
+        </svg>
+        <span>倒计时</span>
       </button>
-      <button class="navitem" data-view="countdown">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.6" y="5.2" width="16.8" height="15.2" rx="3"/><path d="M8 3.4v3.4M16 3.4v3.4M3.6 10h16.8"/></svg>
-        <span data-uid="nav.countdown">快速倒计时</span>
+      <button class="navitem" data-view="abs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3.6" y="5.2" width="16.8" height="15.2" rx="3"/>
+          <path d="M8 3.4v3.4M16 3.4v3.4M3.6 10h16.8"/>
+        </svg>
+        <span>指定时间</span>
       </button>
-      <button class="navitem" data-view="schedule">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M4.4 6.5l1.2 1.2 1.9-2.2M4.4 12l1.2 1.2 1.9-2.2M4.4 17.5l1.2 1.2 1.9-2.2"/></svg>
-        <span data-uid="nav.schedule">定时计划</span>
+      <button class="navitem" data-view="tasks">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 6.5h11M9 12h11M9 17.5h11"/>
+          <path d="M4.4 6.5l1.2 1.2 1.9-2.2M4.4 12l1.2 1.2 1.9-2.2M4.4 17.5l1.2 1.2 1.9-2.2"/>
+        </svg>
+        <span>计划任务</span>
         <span class="badge zero" id="badge">0</span>
       </button>
-      <button class="navitem" data-view="run">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v4M12 16.5v4M4.5 12h4M15.5 12h4"/><circle cx="12" cy="12" r="3.2"/></svg>
-        <span data-uid="nav.run">运行与自启</span>
-      </button>
-      <button class="navitem" data-view="appearance">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-.9 2-1.8 0-1.3-1.2-1.7-1.2-2.7 0-.8.7-1.5 1.7-1.5H16a4.5 4.5 0 0 0 4.5-4.5c0-3.9-3.8-6.5-8.5-6.5z"/><circle cx="8.2" cy="10.2" r="1"/><circle cx="12" cy="7.8" r="1"/><circle cx="15.9" cy="10.2" r="1"/></svg>
-        <span data-uid="nav.appearance">外观与语言</span>
-      </button>
-      <button class="navitem" data-view="help">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M9.7 9.3a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.3.9-1.3 1.9"/><path d="M12 16.8v.1"/></svg>
-        <span data-uid="nav.help">使用说明</span>
+      <button class="navitem" data-view="theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-.9 2-1.8 0-1.3-1.2-1.7-1.2-2.7 0-.8.7-1.5 1.7-1.5H16a4.5 4.5 0 0 0 4.5-4.5c0-3.9-3.8-6.5-8.5-6.5z"/>
+          <circle cx="8.2" cy="10.2" r="1"/><circle cx="12" cy="7.8" r="1"/><circle cx="15.9" cy="10.2" r="1"/>
+        </svg>
+        <span>个性化</span>
       </button>
     </nav>
 
+    <div class="nextcard">
+      <div class="nc-label">下次执行</div>
+      <div class="nc-time" id="ncTime">-- : --</div>
+      <div class="nc-sub" id="ncSub">暂无计划任务</div>
+    </div>
+
     <div class="railfoot">
-      <div class="version-row">
-        <span class="ver-badge" id="verBadge">v2.0.0</span>
-        <span class="refresh-note" id="refreshNote" data-uid="status.lastRefresh" data-args='{"time":"--:--:--"}'>刚刚刷新于 --:--:--</span>
+      <div class="afrow">
+        <span>开机自动运行</span>
+        <button class="switch" id="swAuto" title="开机自动启动定时电源"></button>
       </div>
-      <button class="exitbtn" id="btnExit" data-uid="btn.exit">退出程序</button>
+      <div class="railnote">点击右上角 × 会缩到托盘后台运行，计划继续执行；再次双击桌面图标可唤回窗口</div>
+      <button class="exitbtn" id="btnExit">退出定时电源</button>
     </div>
   </aside>
 
-  <main id="main">
+  <main>
     <div class="scrim" id="scrim"></div>
-    <div class="glow" id="glow"></div>
     <div class="topbar">
       <div>
-        <h1 id="viewTitle" data-uid="title.status">当前状态</h1>
-        <p id="viewSub" data-uid="nav.statusSub">查看下次执行与待完成设置</p>
+        <h1 id="viewTitle">倒计时关机</h1>
+        <p id="viewSub">选择动作与时长，到点后自动执行</p>
       </div>
-      <div class="pill" id="pill" data-tone="gray"><i></i><span id="pillText" data-uid="status.idle">待机中，暂无计划</span></div>
+      <div class="pill" id="pill"><i></i><span id="pillText">待机中</span></div>
     </div>
 
-    <!-- 固定槽位：系统级倒计时，不与其他信息轮换 -->
-    <div class="warn" id="warn" data-tone="red">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 8v5"/><path d="M12 16.4v.1"/><circle cx="12" cy="12" r="9"/></svg>
-      <span id="warnText" data-uid="status.warnFmt" data-args='{"sec":30,"action":"关机"}'>系统将在 30 秒后关机，可立即取消</span>
-      <button id="btnAbort" data-uid="btn.abort">取消系统倒计时</button>
+    <div class="warn" id="warn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="1.9" stroke-linecap="round">
+        <path d="M12 8v5"/><path d="M12 16.4v.1"/><circle cx="12" cy="12" r="9"/>
+      </svg>
+      <span>系统将在 <b id="warnSec">30</b> 秒后<span id="warnAct">关机</span>，可立即取消</span>
+      <button id="btnAbort">取消关机</button>
     </div>
 
-    <div class="views" id="views">
-      <!-- 1 当前状态：四个固定槽位 + 常驻风险区 -->
-      <section class="view" id="view-status">
-        <div class="slots">
-          <div class="card slot" data-slot="next">
-            <div class="slot-title" data-uid="status.slotNext">下次执行</div>
-            <div class="slot-body" id="slotNext" data-tone="gray">
-              <div class="slot-big mono" id="nextRemain">--:--</div>
-              <div class="slot-sub" id="nextDesc" data-uid="status.noNext">尚无待执行计划</div>
-            </div>
-          </div>
-          <div class="card slot" data-slot="checklist">
-            <div class="slot-title" data-uid="status.slotChecklist">待完成设置</div>
-            <div class="slot-body" id="slotChecklist"></div>
-          </div>
-          <div class="card slot" data-slot="notice">
-            <div class="slot-title" data-uid="status.slotNotice">执行反馈</div>
-            <div class="slot-body" id="slotNotice" data-tone="gray">
-              <span id="noticeText" data-uid="status.noNotice">暂无执行记录</span>
-            </div>
-          </div>
-          <div class="card slot" data-slot="log">
-            <div class="slot-title" data-uid="status.slotLog">最近记录</div>
-            <div class="slot-body log-mini" id="slotLog"></div>
-          </div>
-        </div>
-        <div class="card risk" data-tone="amber">
-          <div class="slot-title" data-uid="app.riskTitle">使用边界与风险提示</div>
-          <p class="disclaimer" data-uid="app.disclaimer">仅用于个人电脑，不可用于生产环境、公用电脑或高安全场景；定时任务只按计划触发系统电源操作，不验证使用者的身份，不能替代密码、PIN 或 2FA；执行前请保存工作，倒计时期间可取消；本程序不会替换系统默认锁屏壁纸。</p>
-        </div>
-      </section>
-
-      <!-- 2 快速倒计时 -->
-      <section class="view hidden" id="view-countdown">
+    <div class="views">
+      <!-- 倒计时 -->
+      <section class="view" id="view-rel">
         <div class="card">
-          <div class="slot-title" data-uid="head.pickAction">选择电源动作</div>
+          <div class="card-title">选择动作</div>
           <div class="actgrid" id="relActs"></div>
         </div>
         <div class="card">
-          <div class="slot-title" data-uid="head.duration">倒计时时长 <span data-uid="rel.durationHint">到 0 后自动执行</span></div>
+          <div class="card-title">倒计时时长 <span>到 0 后自动执行</span></div>
           <div class="timerow">
             <div class="numfield">
-              <input id="inH" type="number" min="0" max="72" value="0" inputmode="numeric" aria-label="hours">
-              <em data-uid="label.hours">小时</em>
+              <input id="inH" type="number" min="0" max="72" value="0" inputmode="numeric">
+              <em>小时</em>
             </div>
             <div class="colon">:</div>
             <div class="numfield">
-              <input id="inM" type="number" min="0" max="59" value="30" inputmode="numeric" aria-label="minutes">
-              <em data-uid="label.minutes">分钟</em>
+              <input id="inM" type="number" min="0" max="59" value="30" inputmode="numeric">
+              <em>分钟</em>
             </div>
-            <div class="chips" id="presets">
-              <button class="chip" data-min="5" data-uid="rel.preset5">5 分钟</button>
-              <button class="chip" data-min="15" data-uid="rel.preset15">15 分钟</button>
-              <button class="chip" data-min="30" data-uid="rel.preset30">30 分钟</button>
-              <button class="chip" data-min="60" data-uid="rel.preset60">1 小时</button>
-              <button class="chip" data-min="120" data-uid="rel.preset120">2 小时</button>
+            <div class="chips">
+              <button class="chip" data-min="5">5 分钟</button>
+              <button class="chip" data-min="15">15 分钟</button>
+              <button class="chip" data-min="30">30 分钟</button>
+              <button class="chip" data-min="60">1 小时</button>
+              <button class="chip" data-min="120">2 小时</button>
             </div>
           </div>
-          <div class="preview" id="relPreview" data-tone="blue"></div>
+          <div class="preview">
+            <span class="dot"></span>将于 <b id="relTime">30 分钟</b> 后执行<b id="relAct">关机</b>
+          </div>
         </div>
-        <button class="primary" id="btnRel" data-uid="btn.start">开始倒计时</button>
+        <button class="primary" id="btnRel">开始倒计时</button>
       </section>
 
-      <!-- 3 定时计划 -->
-      <section class="view hidden" id="view-schedule">
+      <!-- 指定时间 -->
+      <section class="view hidden" id="view-abs">
         <div class="card">
-          <div class="slot-title" data-uid="head.pickAction">选择电源动作</div>
+          <div class="card-title">选择动作</div>
           <div class="actgrid" id="absActs"></div>
         </div>
         <div class="card">
-          <div class="slot-title" data-uid="head.atTime">执行时间 <span data-uid="abs.subtitle">设定具体时刻，可每天或工作日重复</span></div>
+          <div class="card-title">执行时间 <span>到点后自动执行</span></div>
           <div class="absrow">
-            <div class="timefield"><input id="inTime" type="time" value="23:00" step="60" aria-label="time"></div>
-            <div class="seg" id="segRepeat">
-              <button data-repeat="once" class="on" data-uid="repeat.once">仅一次</button>
-              <button data-repeat="daily" data-uid="repeat.daily">每天</button>
-              <button data-repeat="workday" data-uid="repeat.workday">工作日</button>
+            <div class="timefield">
+              <input id="inTime" type="time" value="23:00" step="60">
             </div>
-            <div class="abs-hint" id="absHint" data-tone="blue"></div>
+            <div class="seg" id="segRepeat">
+              <button data-repeat="once" class="on">仅一次</button>
+              <button data-repeat="daily">每天</button>
+              <button data-repeat="workday">工作日</button>
+            </div>
+            <div class="abs-hint" id="absHint"></div>
           </div>
         </div>
-        <button class="primary" id="btnAbs" data-uid="btn.add">添加计划</button>
+        <button class="primary" id="btnAbs">安排任务</button>
+      </section>
+
+      <!-- 任务列表 -->
+      <section class="view hidden" id="view-tasks">
         <div class="card">
-          <div class="slot-title" data-uid="head.taskList">已安排的计划</div>
+          <div class="card-title">计划中的任务</div>
           <div class="tasklist" id="taskList"></div>
           <div class="listfoot">
-            <div class="tip" data-uid="tasks.tip">程序需保持运行，计划才会被执行</div>
-            <button class="ghost" id="btnClear" data-uid="btn.cancelAll">全部取消</button>
+            <div class="tip">提示：程序需保持运行，计划才会被执行</div>
+            <button class="ghost" id="btnClear">全部取消</button>
           </div>
         </div>
       </section>
 
-      <!-- 4 运行与自启 -->
-      <section class="view hidden" id="view-run">
+      <!-- 个性化 -->
+      <section class="view hidden" id="view-theme">
         <div class="card">
-          <div class="slot-title" data-uid="head.autostart">开机自动运行</div>
-          <div class="setting-row">
-            <div>
-              <div class="setting-name" data-uid="run.autostartHint">开启后登录 Windows 即自动在托盘待命，计划仍按设定时间执行</div>
-            </div>
-            <button class="switch" id="swAuto" aria-label="autostart"></button>
-          </div>
-        </div>
-        <div class="card">
-          <div class="slot-title" data-uid="head.grace">执行前确认窗口</div>
-          <div class="setting-row">
-            <div class="setting-name" data-uid="run.graceHint">关机与重启会先进入系统级倒计时，期间可随时取消；此窗口只用于给应用保存数据</div>
-            <select class="compact-select" id="selGrace">
-              <option value="10">10 秒</option><option value="20">20 秒</option>
-              <option value="30">30 秒</option><option value="60">60 秒</option>
-              <option value="90">90 秒</option>
-            </select>
-          </div>
-        </div>
-        <div class="card info-note" data-tone="blue">
-          <span data-uid="run.foreground">窗口隐藏时仍继续执行计划，并降低刷新频率以节省资源</span>
-        </div>
-      </section>
-
-      <!-- 5 外观与语言 -->
-      <section class="view hidden" id="view-appearance">
-        <div class="card">
-          <div class="slot-title" data-uid="head.language">界面语言 <span data-uid="appear.langHint">切换后立即刷新界面与托盘提示</span></div>
-          <div class="seg lang-seg" id="segLang">
-            <button data-lang="zh" class="on">中文</button>
-            <button data-lang="en">English</button>
-            <button data-lang="ja">日本語</button>
-          </div>
-        </div>
-        <div class="card">
-          <div class="slot-title" data-uid="head.wallpaper">主区域背景 <span data-uid="appear.wallpaperHint">背景只作用于程序主区域，不会替换系统桌面或锁屏壁纸</span></div>
-          <div class="wp-preview" id="wpPreview"><span data-uid="appear.noWallpaper">尚未设置背景图片</span></div>
+          <div class="card-title">壁纸 <span>仅作用于右侧主区域</span></div>
+          <div class="wp-preview" id="wpPreview">尚未设置壁纸</div>
           <div class="btnrow">
-            <button class="ghost" id="btnWpPick" data-uid="btn.pick">选择图片…</button>
-            <button class="ghost" id="btnWpReset" data-uid="btn.reset">恢复默认</button>
+            <button class="ghost" id="btnWpPick">选择图片…</button>
+            <button class="ghost" id="btnWpReset">恢复默认</button>
           </div>
         </div>
         <div class="card">
-          <div class="slot-title" data-uid="head.scrim">背景明暗调节 <span data-uid="appear.scrimHint">根据图片明暗自动选择深浅文字与遮罩，保证阅读清晰</span></div>
+          <div class="card-title">壁纸遮罩 <span>让文字在壁纸上更清晰</span></div>
           <div class="sliderrow">
-            <input type="range" id="inScrim" min="0" max="60" value="12" step="2" aria-label="scrim">
-            <b id="scrimVal" class="mono">12%</b>
+            <input type="range" id="inScrim" min="0" max="60" value="12" step="2">
+            <b id="scrimVal">12%</b>
           </div>
-          <div class="adapt-note" id="adaptNote" data-tone="green"></div>
+          <div class="themehint">遮罩颜色会根据字体颜色自动选择（浅色字加深色遮罩，深色字加浅色遮罩）</div>
         </div>
         <div class="card">
-          <div class="slot-title" data-uid="head.ink">纯色背景文字色 <span data-uid="appear.inkHint">纯色背景下可自定义文字颜色</span></div>
+          <div class="card-title">字体颜色 <span>主区域文字颜色</span></div>
           <div class="swatches" id="swatches"></div>
           <div class="customrow">
-            <span data-uid="btn.apply">应用</span>
-            <input type="color" id="inColor" value="#171A22" aria-label="ink">
-            <span class="mono" id="inkPreview">#171A22</span>
+            自定义
+            <input type="color" id="inColor" value="#171A22">
+            <span class="themehint" style="margin:0" id="inkPreview">#171A22</span>
           </div>
-        </div>
-      </section>
-
-      <!-- 6 使用说明 -->
-      <section class="view hidden" id="view-help">
-        <div class="card">
-          <div class="slot-title" data-uid="head.helpSteps">使用步骤</div>
-          <ol class="steps">
-            <li data-uid="help.step1"></li><li data-uid="help.step2"></li>
-            <li data-uid="help.step3"></li><li data-uid="help.step4"></li>
-            <li data-uid="help.step5"></li>
-          </ol>
-        </div>
-        <div class="card risk" data-tone="amber">
-          <div class="slot-title" data-uid="app.riskTitle">使用边界与风险提示</div>
-          <p class="disclaimer" data-uid="app.disclaimer"></p>
-        </div>
-        <div class="card">
-          <div class="slot-title" data-uid="head.about">关于与版本</div>
-          <div class="about-rows">
-            <div><span class="ver-badge" id="verBadgeHelp">v2.0.0</span></div>
-            <div class="about-line" id="shortcutLine"></div>
-            <div class="about-line" id="projectLine"></div>
-          </div>
-        </div>
-        <div class="card">
-          <div class="slot-title" data-uid="head.statusLog">运行记录 <span data-uid="help.logHint">技术细节只写入日志，界面仅给出一句话反馈</span></div>
-          <div class="logview" id="logView"></div>
         </div>
       </section>
     </div>
   </main>
 </div>
 <div class="toast" id="toast"></div>
-<script src="ui/app.js"></script>
+
+<script>
+const ACT = {
+  shutdown:{label:'关机'},
+  restart:{label:'重启'},
+  logoff:{label:'注销'},
+  sleep:{label:'睡眠'},
+  lock:{label:'锁屏'}
+};
+const ORDER = ['shutdown','restart','logoff','sleep','lock'];
+const ICON = {
+  shutdown:'<path d="M12 3.6v8.2"/><path d="M6.9 6.6a7.4 7.4 0 1 0 10.2 0"/>',
+  restart:'<path d="M20.2 12a8.2 8.2 0 1 1-2.4-5.8"/><path d="M20.4 3.6v4.9h-4.9"/>',
+  logoff:'<path d="M14.6 4.2h3.2a1.8 1.8 0 0 1 1.8 1.8v12a1.8 1.8 0 0 1-1.8 1.8h-3.2"/>'+
+         '<path d="M9.6 8.3 5.9 12l3.7 3.7"/><path d="M5.9 12h8.1"/>',
+  sleep:'<path d="M20 14.6A8.6 8.6 0 0 1 9.4 4a8.6 8.6 0 1 0 10.6 10.6z"/>',
+  lock:'<rect x="4.8" y="10.2" width="14.4" height="9.6" rx="2.8"/>'+
+       '<path d="M8.4 10.2V7.6a3.6 3.6 0 0 1 7.2 0v2.6"/>'
+};
+const svg = k => '<svg viewBox="0 0 24 24">'+ICON[k]+'</svg>';
+
+let state = {tasks:[], autostart:false, osAbortIn:0};
+let relAction = 'shutdown';
+let absAction = 'shutdown';
+let repeat = 'once';
+
+/* ---------- 工具 ---------- */
+function pad(n){return String(n).padStart(2,'0')}
+function dur(sec){
+  sec = Math.max(0, Math.round(sec));
+  const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
+  return h>0 ? h+':'+pad(m)+':'+pad(s) : pad(m)+':'+pad(s);
+}
+function toast(msg, err){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (err ? ' err' : '');
+  clearTimeout(el._t);
+  el._t = setTimeout(()=>{el.className='toast'+(err?' err':'')}, 2600);
+}
+function nextOccurrence(txt, rep){
+  const [h,m] = txt.split(':').map(Number);
+  const now = new Date();
+  for(let i=0;i<10;i++){
+    const d = new Date(now.getTime());
+    d.setDate(now.getDate()+i);
+    d.setHours(h, m, 0, 0);
+    if(d - now < 800) continue;
+    const wd = (d.getDay()+6)%7;
+    if(rep==='workday' && wd>4) continue;
+    return d;
+  }
+  return null;
+}
+function dayText(d){
+  const now = new Date();
+  const t0 = new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const t1 = new Date(d.getFullYear(),d.getMonth(),d.getDate());
+  const diff = Math.round((t1-t0)/86400000);
+  if(diff===0) return '今天';
+  if(diff===1) return '明天';
+  return (d.getMonth()+1)+'月'+d.getDate()+'日';
+}
+
+/* ---------- 构造动作按钮 ---------- */
+function buildActs(host, cur, onPick){
+  host.innerHTML = '';
+  ORDER.forEach(k=>{
+    const b = document.createElement('button');
+    b.className = 'act' + (k===cur ? ' on':'');
+    b.innerHTML = svg(k) + '<span>'+ACT[k].label+'</span>';
+    b.onclick = ()=>{ onPick(k); };
+    host.appendChild(b);
+  });
+}
+function repaintActs(host, cur){
+  [...host.children].forEach((b,i)=>b.classList.toggle('on', ORDER[i]===cur));
+}
+buildActs(document.getElementById('relActs'), relAction, k=>{
+  relAction = k; repaintActs(document.getElementById('relActs'), relAction); syncRel();
+});
+buildActs(document.getElementById('absActs'), absAction, k=>{
+  absAction = k; repaintActs(document.getElementById('absActs'), absAction); syncAbs();
+});
+
+/* ---------- 倒计时页 ---------- */
+const inH = document.getElementById('inH');
+const inM = document.getElementById('inM');
+function relSeconds(){
+  const h = Math.max(0, Math.min(72, parseInt(inH.value||0,10) || 0));
+  const m = Math.max(0, Math.min(59, parseInt(inM.value||0,10) || 0));
+  return h*3600 + m*60;
+}
+function syncRel(){
+  const s = relSeconds();
+  document.getElementById('relTime').textContent = dur(s);
+  document.getElementById('relAct').textContent = ACT[relAction].label;
+  document.getElementById('viewTitle').textContent = '倒计时' + ACT[relAction].label;
+}
+[inH,inM].forEach(el=>el.addEventListener('input', syncRel));
+document.querySelectorAll('.chip').forEach(c=>{
+  c.onclick = ()=>{
+    const mins = parseInt(c.dataset.min,10);
+    inH.value = Math.floor(mins/60);
+    inM.value = mins%60;
+    syncRel();
+  };
+});
+document.getElementById('btnRel').onclick = async ()=>{
+  const s = relSeconds();
+  if(s < 10){ toast('请设置至少 10 秒的倒计时', true); return; }
+  const btn = document.getElementById('btnRel');
+  btn.disabled = true;
+  const r = await window.pywebview.api.add_relative(relAction, s);
+  btn.disabled = false;
+  toast(r.msg, !r.ok);
+  if(r.ok) switchView('tasks');
+};
+
+/* ---------- 指定时间页 ---------- */
+const inTime = document.getElementById('inTime');
+function syncAbs(){
+  const d = nextOccurrence(inTime.value || '23:00', repeat);
+  const hint = document.getElementById('absHint');
+  if(!d){ hint.innerHTML = '时间无效'; return; }
+  const sec = Math.max(0, Math.round((d - new Date())/1000));
+  hint.innerHTML = '将于 <b>'+dayText(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())+
+                   '</b> 执行 · 还有 <b>'+dur(sec)+'</b>';
+}
+inTime.addEventListener('input', syncAbs);
+document.querySelectorAll('#segRepeat button').forEach(b=>{
+  b.onclick = ()=>{
+    repeat = b.dataset.repeat;
+    document.querySelectorAll('#segRepeat button').forEach(x=>x.classList.toggle('on', x===b));
+    syncAbs();
+  };
+});
+document.getElementById('btnAbs').onclick = async ()=>{
+  if(!inTime.value){ toast('请选择执行时间', true); return; }
+  const btn = document.getElementById('btnAbs');
+  btn.disabled = true;
+  const r = await window.pywebview.api.add_at(absAction, inTime.value, repeat);
+  btn.disabled = false;
+  toast(r.msg, !r.ok);
+  if(r.ok) switchView('tasks');
+};
+
+/* ---------- 视图切换 ---------- */
+const META = {
+  rel:['选择动作与时长，到点后自动执行'],
+  abs:['设定一个具体时刻，可每天或工作日重复'],
+  tasks:['所有已安排的计划，可随时取消'],
+  theme:['自定义壁纸、遮罩与字体颜色']
+};
+const TITLE = {
+  rel:'倒计时关机', abs:'定时任务', tasks:'计划任务', theme:'个性化'
+};
+function switchView(v){
+  document.querySelectorAll('.navitem').forEach(n=>n.classList.toggle('active', n.dataset.view===v));
+  document.querySelectorAll('.view').forEach(s=>s.classList.add('hidden'));
+  document.getElementById('view-'+v).classList.remove('hidden');
+  const titles = {rel:'倒计时'+ACT[relAction].label, abs:'定时'+ACT[absAction].label,
+                  tasks:'计划任务', theme:'个性化'};
+  document.getElementById('viewTitle').textContent = titles[v];
+  document.getElementById('viewSub').textContent = META[v][0];
+  if(v==='abs') syncAbs();
+}
+document.querySelectorAll('.navitem').forEach(n=>{
+  n.onclick = ()=>switchView(n.dataset.view);
+});
+
+/* ---------- 渲染状态 ---------- */
+function render(){
+  const tasks = state.tasks || [];
+  const badge = document.getElementById('badge');
+  badge.textContent = tasks.length;
+  badge.classList.toggle('zero', tasks.length===0);
+
+  // 下次执行
+  const ncT = document.getElementById('ncTime');
+  const ncS = document.getElementById('ncSub');
+  if(tasks.length){
+    const t = tasks[0];
+    ncT.textContent = dur(t.remain);
+    ncS.textContent = t.when + ' · ' + t.label;
+    document.getElementById('pill').classList.add('live');
+    document.getElementById('pillText').textContent = '已安排 ' + tasks.length + ' 个任务';
+  }else{
+    ncT.textContent = '-- : --';
+    ncS.textContent = '暂无计划任务';
+    document.getElementById('pill').classList.remove('live');
+    document.getElementById('pillText').textContent = '待机中';
+  }
+
+  // 系统关机警示
+  const warn = document.getElementById('warn');
+  if(state.osAbortIn > 0){
+    warn.classList.add('show');
+    document.getElementById('warnSec').textContent = state.osAbortIn;
+    document.getElementById('warnAct').textContent = state.osAction || '关机';
+  }else{
+    warn.classList.remove('show');
+  }
+
+  // 自启开关
+  document.getElementById('swAuto').classList.toggle('on', !!state.autostart);
+
+  // 列表
+  const list = document.getElementById('taskList');
+  if(!tasks.length){
+    list.innerHTML = '<div class="empty">'+
+      '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/>'+
+      '<path d="M12 7.4V12l3.2 2"/></svg>'+
+      '<p>还没有计划任务</p><small>去「倒计时」或「指定时间」添加一个吧</small></div>';
+    document.getElementById('btnClear').style.display = 'none';
+  }else{
+    document.getElementById('btnClear').style.display = '';
+    list.innerHTML = tasks.map(t=>
+      '<div class="task">'+
+        '<div class="ticon">'+svg(t.action)+'</div>'+
+        '<div class="tmain">'+
+          '<div class="ttitle">'+t.label+'<span class="ttag">'+t.kind+'</span></div>'+
+          '<div class="tsub">'+t.when+'</div>'+
+        '</div>'+
+        '<div class="tremain">'+dur(t.remain)+'</div>'+
+        '<button class="tdel" data-id="'+t.id+'">取消</button>'+
+      '</div>').join('');
+    list.querySelectorAll('.tdel').forEach(b=>{
+      b.onclick = async ()=>{
+        const r = await window.pywebview.api.cancel(b.dataset.id);
+        toast(r.msg, !r.ok); refresh();
+      };
+    });
+  }
+}
+
+document.getElementById('btnClear').onclick = async ()=>{
+  const r = await window.pywebview.api.cancel_all();
+  toast(r.msg, false); refresh();
+};
+document.getElementById('btnAbort').onclick = async ()=>{
+  const r = await window.pywebview.api.abort_shutdown();
+  toast(r.msg, !r.ok); refresh();
+};
+document.getElementById('swAuto').onclick = async ()=>{
+  const target = !state.autostart;
+  const r = await window.pywebview.api.set_autostart(target);
+  toast(r.msg, !r.ok); refresh();
+};
+
+/* ---------- 个性化：主题 ---------- */
+const PRESETS = ['#171A22','#2C3E50','#3B3B98','#6D28D9','#9D174D','#0F766E',
+                 '#F1E9D8','#D7DCE5','#FFFFFF'];
+function hex2rgb(h){
+  h = h.replace('#','');
+  return [parseInt(h.substr(0,2),16), parseInt(h.substr(2,2),16), parseInt(h.substr(4,2),16)];
+}
+function rgb2hex(r,g,b){
+  const p = n => ('0'+Math.round(Math.max(0,Math.min(255,n))).toString(16)).slice(-2);
+  return '#'+p(r)+p(g)+p(b);
+}
+function mix(h1, h2, t){
+  const a = hex2rgb(h1), b = hex2rgb(h2);
+  return rgb2hex(a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t);
+}
+function luminance(hex){
+  const c = hex2rgb(hex).map(v => v/255);
+  return 0.2126*c[0] + 0.7152*c[1] + 0.0722*c[2];
+}
+let lastWpVersion = null;
+let currentInk = '#171A22';
+let themeBusy = false;   // 用户正在拖动滑块/选色时，轮询不覆盖 UI
+
+function applyTheme(st, force){
+  const ink = st.ink || '#171A22';
+  currentInk = ink;
+  const light = luminance(ink) > 0.6;
+  document.body.classList.toggle('lightink', light);
+  const root = document.documentElement.style;
+  root.setProperty('--ink', ink);
+  root.setProperty('--ink-2', mix(ink, light ? '#000000' : '#FFFFFF', 0.40));
+  root.setProperty('--muted', mix(ink, light ? '#000000' : '#FFFFFF', 0.58));
+  // 遮罩：浅色字加深色遮罩，深色字加浅色遮罩
+  const scrim = document.getElementById('scrim');
+  const scrimOp = (st.scrim == null ? 0.12 : st.scrim);
+  if(!themeBusy || force){
+    scrim.style.background = light ? '#0B0E16' : '#FFFFFF';
+    scrim.style.opacity = scrimOp;
+  }
+  // 壁纸版本变化时重新加载
+  if(st.wallpaperVersion !== lastWpVersion){
+    lastWpVersion = st.wallpaperVersion;
+    loadWallpaper();
+  }
+  // 个性化面板控件状态
+  if(!themeBusy || force){
+    const swatches = document.querySelectorAll('.swatch');
+    swatches.forEach(s=>s.classList.toggle('on', s.dataset.color.toLowerCase() === ink.toLowerCase()));
+    document.getElementById('inColor').value = ink;
+    document.getElementById('inkPreview').textContent = ink;
+    document.getElementById('scrimVal').textContent = Math.round(scrimOp*100) + '%';
+  }
+}
+
+async function loadWallpaper(){
+  try{
+    const r = await window.pywebview.api.get_wallpaper();
+    const prev = document.getElementById('wpPreview');
+    const mainEl = document.querySelector('main');
+    if(r && r.data){
+      document.body.classList.add('wp');
+      mainEl.style.backgroundImage = 'url("'+r.data+'")';
+      prev.style.backgroundImage = 'url("'+r.data+'")';
+      prev.classList.add('has');
+      prev.textContent = '';
+    }else{
+      document.body.classList.remove('wp');
+      mainEl.style.backgroundImage = '';
+      prev.style.backgroundImage = '';
+      prev.classList.remove('has');
+      prev.textContent = '尚未设置壁纸';
+    }
+  }catch(e){}
+}
+
+(function buildTheme(){
+  const host = document.getElementById('swatches');
+  PRESETS.forEach(c=>{
+    const b = document.createElement('button');
+    b.className = 'swatch';
+    b.dataset.color = c;
+    b.style.background = c;
+    if(luminance(c) > 0.85) b.style.border = '2px solid #D5D9E3';
+    b.title = c;
+    b.onclick = async ()=>{
+      applyTheme(Object.assign({}, state.settings, {ink:c}));
+      const r = await window.pywebview.api.set_theme('ink', c);
+      toast(r.msg, !r.ok);
+      if(r.ok && r.settings) state.settings = r.settings;
+    };
+    host.appendChild(b);
+  });
+})();
+
+document.getElementById('btnWpPick').onclick = async ()=>{
+  toast('请在弹出的对话框中选择图片', false);
+  const r = await window.pywebview.api.choose_wallpaper();
+  toast(r.msg, !r.ok);
+  if(r.ok && r.settings){ state.settings = r.settings; applyTheme(state.settings); }
+};
+document.getElementById('btnWpReset').onclick = async ()=>{
+  const r = await window.pywebview.api.reset_wallpaper();
+  toast(r.msg, !r.ok);
+  if(r.ok && r.settings){ state.settings = r.settings; applyTheme(state.settings); }
+};
+const inScrim = document.getElementById('inScrim');
+inScrim.addEventListener('input', ()=>{
+  themeBusy = true;
+  const v = inScrim.value / 100;
+  document.getElementById('scrimVal').textContent = inScrim.value + '%';
+  document.getElementById('scrim').style.opacity = v;
+});
+inScrim.addEventListener('change', async ()=>{
+  const r = await window.pywebview.api.set_theme('scrim', inScrim.value / 100);
+  if(r.ok && r.settings) state.settings = r.settings;
+  themeBusy = false;
+});
+const inColor = document.getElementById('inColor');
+inColor.addEventListener('input', ()=>{
+  themeBusy = true;
+  document.getElementById('inkPreview').textContent = inColor.value;
+  applyTheme(Object.assign({}, state.settings, {ink: inColor.value}), true);
+});
+inColor.addEventListener('change', async ()=>{
+  const r = await window.pywebview.api.set_theme('ink', inColor.value);
+  toast(r.msg, !r.ok);
+  if(r.ok && r.settings) state.settings = r.settings;
+  themeBusy = false;
+});
+document.getElementById('btnExit').onclick = async ()=>{
+  const r = await window.pywebview.api.exit_app();
+  if(r && r.msg) toast(r.msg);
+};
+
+/* ---------- 轮询 ---------- */
+let lastNoticeTs = 0;
+async function refresh(){
+  try{
+    const s = await window.pywebview.api.get_state();
+    if(!s || s.ok === false) return;
+    state = s;
+    render();
+    if(s.settings) applyTheme(s.settings);
+    if(s.notice && s.notice.ts > lastNoticeTs){
+      lastNoticeTs = s.notice.ts;
+      toast(s.notice.text, s.notice.kind === 'err');
+    }
+  }catch(e){}
+}
+
+function boot(){
+  syncRel(); syncAbs();
+  refresh();
+  setInterval(refresh, 1000);
+}
+if(window.pywebview && window.pywebview.api) boot();
+else window.addEventListener('pywebviewready', boot);
+</script>
 </body>
 </html>
